@@ -7,7 +7,9 @@ import unittest
 from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 
+from scripts.skill_evals import validation
 from scripts.skill_evals.materialize import generated_files
 from scripts.skill_evals.planning import build_plan, deployed_bundle_digest, write_external_plan
 from scripts.skill_evals.validation import (
@@ -22,6 +24,12 @@ from scripts.skill_evals.validation import (
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 REGISTRY = json.loads((REPOSITORY_ROOT / "evals" / "registry.json").read_text())
+
+
+class PlanFixtureDate(date):
+    @classmethod
+    def today(cls) -> PlanFixtureDate:
+        return cls(2026, 8, 16)
 
 
 def walk_keys(value: Any) -> set[str]:
@@ -185,6 +193,7 @@ class SkillEvalProductionContractTests(unittest.TestCase):
 
         self.assertTrue(any("resolve to a directory inside" in error for error in errors))
 
+    @patch.object(validation, "date", PlanFixtureDate)
     def test_plan_pairs_positive_arms_and_runs_near_misses_with_skill_only(self) -> None:
         plan = build_plan(
             REPOSITORY_ROOT,

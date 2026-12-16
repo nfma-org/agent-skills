@@ -8,16 +8,16 @@
       "id": "p/default",
       "url": "https://semgrep.dev/c/p/default",
       "file": "default.yml",
-      "canonicalSha256": "6b522164116745a9f68c95ab3ff030a88b491fcd7b7a287724d1607b0a3f0f53",
-      "bytes": 2423491,
+      "canonicalSha256": "aacff98b91cd93e0558c2ea7e81e51f7fe94c4134ad7aa537580aa3bc2b46502",
+      "bytes": 2521194,
       "rules": 1073
     },
     {
       "id": "p/security-audit",
       "url": "https://semgrep.dev/c/p/security-audit",
       "file": "security-audit.yml",
-      "canonicalSha256": "8ffbec3f8a26cc755187cc024bbb9e676c7d6aa7b87155f458a2e150440fabdf",
-      "bytes": 473625,
+      "canonicalSha256": "d291eb075a3d3fc77dd0ef18d94f9d965c0f89289603bb3d1bda5fd2bb4f44cb",
+      "bytes": 493181,
       "rules": 225
     }
   ]

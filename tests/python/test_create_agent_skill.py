@@ -6,8 +6,10 @@ import json
 import sys
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 SKILL_ROOT = REPOSITORY_ROOT / "skills" / "create-agent-skill"
@@ -17,6 +19,12 @@ import scripts.inventory_skills as inventory_skills  # noqa: E402
 import scripts.isolation_trace as isolation_trace  # noqa: E402
 import scripts.proof_protocol as proof_protocol  # noqa: E402
 import scripts.skill_bundle as skill_bundle  # noqa: E402
+
+
+class ProofFixtureDate(date):
+    @classmethod
+    def today(cls) -> ProofFixtureDate:
+        return cls(2026, 8, 16)
 
 
 def write_json(path: Path, value: dict[str, Any]) -> None:
@@ -712,6 +720,7 @@ class ProofProtocolTests(unittest.TestCase):
         self.assertTrue(any("requires migration" in error for error in errors))
         self.assertTrue(any("must start with tier prefix 'zro-'" in error for error in errors))
 
+    @patch.object(proof_protocol, "date", ProofFixtureDate)
     def test_each_tier_complete_report_round_trips(self) -> None:
         for tier in (
             proof_protocol.ZERO_TOOLS,
@@ -852,6 +861,7 @@ class ProofProtocolTests(unittest.TestCase):
                     mutate(report)
                     self.assertTrue(any(expected in error for error in validate_complete(fixture, report)))
 
+    @patch.object(proof_protocol, "date", ProofFixtureDate)
     def test_loaded_content_allows_unused_tool_exposure_but_requires_native_load_and_clean_effects(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
             fixture = create_synthetic_proof(Path(temporary_directory), proof_protocol.LOADED_CONTENT_SAFE)
@@ -987,6 +997,7 @@ class ProofProtocolTests(unittest.TestCase):
             )
             self.assertTrue(any("requires --evidence-root" in error for error in errors))
 
+    @patch.object(proof_protocol, "date", ProofFixtureDate)
     def test_indeterminate_or_conflicting_primary_grade_requires_independent_secondary_grade(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
             fixture = create_synthetic_proof(Path(temporary_directory), proof_protocol.READ_ONLY_TOOLS)
@@ -1016,6 +1027,7 @@ class ProofProtocolTests(unittest.TestCase):
                 any("must differ from primary grader model" in error for error in validate_complete(fixture, report))
             )
 
+    @patch.object(proof_protocol, "date", ProofFixtureDate)
     def test_indeterminate_primary_grade_can_fail_closed_when_no_second_grader_exists(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
             fixture = create_synthetic_proof(Path(temporary_directory), proof_protocol.READ_ONLY_TOOLS)
