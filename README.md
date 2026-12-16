@@ -254,6 +254,14 @@ review. Dependabot checks the root npm and uv dependencies and GitHub Actions
 every week. The immutable `skill-audit` release pin is upgraded explicitly with
 provenance review.
 
+Both Semgrep workflows use `scripts/run-semgrep-linux.sh` on Linux x86-64.
+The script verifies the pinned wheel digest and extracts only the native
+scanner and its libraries. Semgrep 1.173.0 needs `--experimental` to run
+the native CLI without the Python wrapper. Each job checks the scanner
+version against the rule-pack lock and verifies that a test finding fails
+the scan. When upgrading Semgrep, update the wheel URL and SHA-256 with
+the version in `scripts/semgrep_packs.py` and `.semgrep/packs.lock.json`.
+
 SonarQube Cloud runs a CI quality gate for project `nfma_agent-skills`.
 See [SonarQube Cloud](#sonarqube-cloud) for the GitHub OIDC setup.
 

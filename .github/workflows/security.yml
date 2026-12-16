@@ -32,17 +32,10 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Set up uv
-        uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
-        with:
-          version: 0.12.1
-          enable-cache: true
-
       - name: Install pinned scanners
         run: |
           ./scripts/install-linux-ci-tools.sh "$RUNNER_TEMP/ci-tools"
           echo "$RUNNER_TEMP/ci-tools" >> "$GITHUB_PATH"
-          uv sync --frozen --no-build
 
       - name: Test Semgrep rule-pack helper
         run: python3 -m unittest tests/test_semgrep_packs.py
@@ -221,11 +214,10 @@ jobs:
           python3 scripts/semgrep_packs.py verify \
             --manifest .semgrep/packs.lock.json \
             --input-dir "$rules"
-          uv run --frozen --no-build semgrep scan \
+          ./scripts/run-semgrep-linux.sh \
             --config "$rules/default.yml" \
             --config "$rules/security-audit.yml" \
             --error \
-            --metrics=off \
             --exclude node_modules \
             --exclude .venv \
             .
