@@ -65,7 +65,7 @@ test("gates the Sonar job before granting OIDC to a trusted run", () => {
   );
   assert.match(
     sonarJob,
-    /permissions:\n      contents: read\n      id-token: write #[^\n]+\n/,
+    /permissions:\n {6}contents: read\n {6}id-token: write #[^\n]+\n/,
   );
   assert.match(sonarJob, /environment: sonar/);
   assert.doesNotMatch(
