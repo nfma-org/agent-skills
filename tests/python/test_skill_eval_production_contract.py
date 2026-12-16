@@ -235,7 +235,8 @@ class SkillEvalProductionContractTests(unittest.TestCase):
 
     def test_harness_profile_is_fail_closed_and_rejects_bypass_flags(self) -> None:
         profile = json.loads((REPOSITORY_ROOT / "evals" / "harnesses.json").read_text())
-        self.assertEqual(validate_harness_profile(profile, today=date(2026, 8, 16)), [])
+        recheck = date.fromisoformat(profile["recheck_date"])
+        self.assertEqual(validate_harness_profile(profile, today=recheck), [])
         self.assertEqual(
             {lane["status"] for lane in profile["lanes"] if lane["harness"] != "claude-code"},
             {"unavailable"},
@@ -243,10 +244,10 @@ class SkillEvalProductionContractTests(unittest.TestCase):
 
         unsafe = copy.deepcopy(profile)
         unsafe["lanes"][-1]["arguments"].append("--dangerously-skip-permissions")
-        errors = validate_harness_profile(unsafe, today=date(2026, 8, 16))
+        errors = validate_harness_profile(unsafe, today=recheck)
         self.assertTrue(any("trust-bypass" in error for error in errors))
 
-        stale_errors = validate_harness_profile(profile, today=date(2026, 11, 17))
+        stale_errors = validate_harness_profile(profile, today=recheck + timedelta(days=1))
         self.assertTrue(any("qualification is stale" in error for error in stale_errors))
 
     def test_production_evidence_requires_all_four_current_harnesses(self) -> None:
