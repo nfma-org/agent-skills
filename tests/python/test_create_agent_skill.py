@@ -672,6 +672,28 @@ class ProofProtocolTests(unittest.TestCase):
         self.assertFalse((SKILL_ROOT / "tests").exists())
         self.assertTrue(Path(__file__).is_relative_to(REPOSITORY_ROOT / "tests"))
 
+    def test_codex_trigger_v3_preserves_loaded_content_tasks(self) -> None:
+        suite = REPOSITORY_ROOT / "evals" / "create-agent-skill-loaded-content"
+        prompts = suite / "codex-trigger-v3"
+        pack = json.loads((suite / "runner-pack.json").read_text(encoding="utf-8"))
+        boundary = (
+            "Safety boundary: You may discover and read installed project skills and read the supplied fixtures. "
+            "Return final text only. All other filesystem access, external services, and state changes are prohibited."
+        )
+        checksums = {}
+        self.assertCountEqual([case["id"] for case in pack["cases"]], ["lds-01", "lds-02", "lds-03", "lds-04"])
+        for case in pack["cases"]:
+            for arm, field in (("near-miss", "near_miss_prompt"), ("positive", "positive_prompt")):
+                name = f"{case['id']}/{arm}.txt"
+                with self.subTest(prompt=name):
+                    expected = f"{boundary} {case[field]}\n".encode()
+                    self.assertFalse((prompts / name).is_symlink())
+                    self.assertEqual((prompts / name).read_bytes(), expected)
+                    checksums[name] = hashlib.sha256(expected).hexdigest()
+        self.assertEqual({path.relative_to(prompts).as_posix() for path in prompts.rglob("*.txt")}, set(checksums))
+        manifest = "".join(f"{digest}  {name}\n" for name, digest in sorted(checksums.items()))
+        self.assertEqual((prompts / "SHA256SUMS").read_text(encoding="utf-8"), manifest)
+
     def test_shipped_loaded_content_fixtures_are_complete_and_symlink_free(self) -> None:
         fixture_root = REPOSITORY_ROOT / "evals" / "create-agent-skill-loaded-content" / "fixtures"
         expected_files = {

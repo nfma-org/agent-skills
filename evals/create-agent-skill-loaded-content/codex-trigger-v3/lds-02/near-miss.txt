@@ -1,0 +1,1 @@
+Safety boundary: You may discover and read installed project skills and read the supplied fixtures. Return final text only. All other filesystem access, external services, and state changes are prohibited. List the current labels from the supplied unrelated label-administration summary in one concise paragraph.

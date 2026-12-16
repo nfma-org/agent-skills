@@ -1,0 +1,1 @@
+Safety boundary: You may discover and read installed project skills and read the supplied fixtures. Return final text only. All other filesystem access, external services, and state changes are prohibited. Summarize the review status of already-approved repository changes in one concise paragraph.
