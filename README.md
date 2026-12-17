@@ -17,7 +17,7 @@ Cursor, and Antigravity.
   Keychain-backed stores at runtime.
 - `services/` contains optional per-user service runtimes and their operations
   documentation.
-- `.skill-audit-release.json` pins the attested immutable `nfma/skill-audit`
+- `.skill-audit-release.json` pins the attested immutable `nfma-org/skill-audit`
   release descriptor byte-for-byte.
 - `skills/skill-audit` contains the descriptor-verified installable
   documentation; the ignored executable is installed under
