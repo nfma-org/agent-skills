@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
-  "version": "0.10.2",
-  "tag": "v0.10.2",
-  "sourceRepository": "nfma/skill-audit",
-  "sourceCommit": "852f68e532799e89fd9fc48f9f86350873ab1bdd",
-  "buildWorkflow": ".github/workflows/release.yml@852f68e532799e89fd9fc48f9f86350873ab1bdd",
+  "version": "0.10.3",
+  "tag": "v0.10.3",
+  "sourceRepository": "nfma-org/skill-audit",
+  "sourceCommit": "11a0c4bf2e677071745c768c7f8a34d6e3e93ac7",
+  "buildWorkflow": ".github/workflows/release.yml@11a0c4bf2e677071745c768c7f8a34d6e3e93ac7",
   "minimumNode": "24.0.0",
   "executable": {
-    "name": "skill-audit-v0.10.2.mjs",
-    "sha256": "cf381b1be26deee23ac467f30f6544ad81a85c228dfd52a1a1f48eb67eb94324",
-    "sizeBytes": 189315,
+    "name": "skill-audit-v0.10.3.mjs",
+    "sha256": "cbbc6475f349c16849724aedf8a854b68c1f569ed298d069a1026943ae14983e",
+    "sizeBytes": 188951,
     "exports": [
       "scanDependencies",
       "reportGroupedResults",
@@ -24,7 +24,7 @@
     "files": [
       {
         "path": "SKILL.md",
-        "sha256": "70340e257aab11a99ddb7a690f23a34ab0cbbb42bfdcd73cdc47fb3c16b3ac63"
+        "sha256": "9508c84e4869c3440c1d87c8c53764eab8e73ef7a47073b164cec7ff2f081b91"
       },
       {
         "path": "references/compliance-frameworks.md",
@@ -47,6 +47,6 @@
         "sha256": "97ad1cfd450c5ebbb8734dc664eec6e5c5ad0f09ff9cbb0f1ed4e47360f04a1e"
       }
     ],
-    "upstreamDocsSha256": "98304b0264662eeea0a387ac116d81dbbb2148f94d7c11b44b846659203081fc"
+    "upstreamDocsSha256": "8e6958b69504c674da3b4a4e88f87f6f85bd5f273a602be5219874d4233c5506"
   }
 }
