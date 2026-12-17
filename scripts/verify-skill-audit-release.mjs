@@ -677,8 +677,8 @@ export function cleanupLegacyVendor(root = legacyVendorRoot, options = {}) {
 
 /** @param {ReleaseDescriptor} descriptor */
 function releaseDownloadUrl(descriptor) {
-  // The attested fixed descriptor identity pins every component of this URL.
-  return `https://github.com/${descriptor.sourceRepository}/releases/download/${descriptor.tag}/${descriptor.executable.name}`;
+  // The descriptor records the signer before the transfer to nfma-org.
+  return `https://github.com/nfma-org/skill-audit/releases/download/${descriptor.tag}/${descriptor.executable.name}`;
 }
 
 /** @param {Response} response @param {number} expectedSize */
