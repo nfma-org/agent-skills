@@ -32,8 +32,8 @@
       "environmentVariable": "DISCORD_TOKEN"
     },
     "github": {
-      "source": "macos-keychain",
-      "label": "GITHUB_MCP_PAT",
+      "source": "1password-cli",
+      "reference": "op://Private/GITHUB_MCP_PAT/credential",
       "environmentVariable": "GITHUB_PERSONAL_ACCESS_TOKEN"
     },
     "hf": {
