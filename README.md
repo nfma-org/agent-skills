@@ -14,7 +14,7 @@ Cursor, and Antigravity.
 - `mcp/cursor/` and `mcp/antigravity/` contain MCP-only configuration files
   that can safely be linked into those harnesses.
 - `mcp/bin/` contains portable launchers that resolve credentials from local
-  Keychain-backed stores at runtime.
+  Keychain- or 1Password-backed stores at runtime.
 - `services/` contains optional per-user service runtimes and their operations
   documentation.
 - `.skill-audit-release.json` pins the attested immutable `nfma-org/skill-audit`
@@ -87,7 +87,7 @@ because those files also contain unrelated user and project state.
 
 GitHub is a deliberate Codex exception to native plugin ownership: the native
 plugin requires a globally exported token, so Codex uses a tracked wrapper that
-loads a dedicated fine-grained PAT from macOS Keychain. Claude's native GitHub
+loads a dedicated fine-grained PAT through the 1Password CLI. Claude's native GitHub
 plugin has the same limitation, so Claude uses that wrapper directly as well.
 
 Codex keeps the native Chrome DevTools plugin installed for its bundled skills,
@@ -102,16 +102,23 @@ override those machine-local paths.
 
 No credentials belong in this repository. Create a fine-grained GitHub PAT at
 <https://github.com/settings/personal-access-tokens/new>, limit it to the
-required repositories and permissions, then store it interactively without
-putting it in shell history:
+required repositories and permissions, then save it in 1Password as an API
+Credential item titled `GITHUB_MCP_PAT` in the `Private` vault, with the token
+in its `credential` field. Install the 1Password CLI (`op`) and enable
+**Settings > Developer > Integrate with 1Password CLI** in the desktop app. The
+`github-mcp-1password` wrapper reads `op://Private/GITHUB_MCP_PAT/credential`
+(override with `GITHUB_MCP_OP_REFERENCE`) each time a client starts the GitHub
+MCP server, so expect a Touch ID prompt then; the installer preflight reads the
+reference once as well. Re-running the installer removes the retired
+`~/.local/bin/github-mcp-keychain` link.
+
+Store the Hugging Face token in macOS Keychain under the `HF_TOKEN` service:
 
 ```sh
-security add-generic-password -U \
-  -l GITHUB_MCP_PAT -s GITHUB_MCP_PAT -a "$USER" -w
+security add-generic-password -U -s HF_TOKEN -a "$USER" -w
 ```
 
-Store the Hugging Face token the same way under the `HF_TOKEN` service. OAuth
-and Keychain contents remain machine-local.
+OAuth, Keychain, and 1Password contents remain machine-local.
 
 Notion uses its official hosted MCP endpoint and per-harness OAuth. After
 installing the shared baseline, authenticate Codex with

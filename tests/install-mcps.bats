@@ -1,5 +1,7 @@
 #!/usr/bin/env bats
 
+bats_require_minimum_version 1.5.0
+
 load 'test_helper/mcp-installer.bash'
 
 setup() {
@@ -139,13 +141,21 @@ EOF
   [[ "$output" == *'Keychain item DISCORD_MCP_TOKEN is missing'* ]]
 }
 
-@test "fails when the GitHub Keychain label is unavailable" {
-  export MCP_TEST_SECURITY_FAILURE=github
+@test "fails when the GitHub 1Password reference is unavailable" {
+  export MCP_TEST_OP_FAILURE=1
 
   run "$INSTALLER" --dry-run --harness cursor
 
   [ "$status" -eq 1 ]
-  [[ "$output" == *'Keychain item labeled GITHUB_MCP_PAT is missing'* ]]
+  [[ "$output" == *'1Password reference op://Private/GITHUB_MCP_PAT/credential is unavailable'* ]]
+}
+
+@test "fails when the 1Password CLI is unavailable" {
+  run env MCP_OP_BIN="$TEST_ROOT/missing-op" \
+    "$INSTALLER" --dry-run --harness cursor
+
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"1Password CLI is unavailable at $TEST_ROOT/missing-op"* ]]
 }
 
 @test "dry run renders Codex and Claude reconciliation without mutation" {
@@ -154,13 +164,13 @@ EOF
   [ "$status" -eq 0 ]
   [[ "$output" == *'codex plugin remove github@claude-plugins-official'* ]]
   [[ "$output" == *'claude plugin uninstall --scope user --yes github@claude-plugins-official'* ]]
-  [[ "$output" == *"codex mcp add github -- $INSTALL_HOME/.local/bin/github-mcp-keychain stdio"* ]]
+  [[ "$output" == *"codex mcp add github -- $INSTALL_HOME/.local/bin/github-mcp-1password stdio"* ]]
   [[ "$output" == *"codex mcp add chrome-devtools -- $INSTALL_HOME/.local/bin/chrome-devtools-vivaldi"* ]]
   [[ "$output" == *"update-codex-mcp-config.cjs $INSTALL_HOME/.codex/config.toml chrome-devtools 20"* ]]
-  [[ "$output" == *"claude mcp add --scope user github -- $INSTALL_HOME/.local/bin/github-mcp-keychain stdio"* ]]
+  [[ "$output" == *"claude mcp add --scope user github -- $INSTALL_HOME/.local/bin/github-mcp-1password stdio"* ]]
   [[ "$output" == *"codex mcp add discord -- $INSTALL_HOME/.local/bin/discord-mcp-keychain"* ]]
   [[ "$output" == *"claude mcp add --scope user discord -- $INSTALL_HOME/.local/bin/discord-mcp-keychain"* ]]
-  [ ! -e "$INSTALL_HOME/.local/bin/github-mcp-keychain" ]
+  [ ! -e "$INSTALL_HOME/.local/bin/github-mcp-1password" ]
   [ ! -e "$INSTALL_HOME/.agents/mcp-backups" ]
 }
 
@@ -177,6 +187,20 @@ EOF
   backup_files=("$INSTALL_HOME"/.agents/mcp-backups/*/cursor-mcp.json)
   [ "${#backup_files[@]}" -eq 1 ]
   [ "$(<"${backup_files[0]}")" = existing-config ]
+}
+
+@test "removes the retired GitHub Keychain wrapper link" {
+  mkdir -p "$INSTALL_HOME/.local/bin"
+  ln -s "$REPO_ROOT/mcp/bin/github-mcp-keychain" \
+    "$INSTALL_HOME/.local/bin/github-mcp-keychain"
+
+  run "$INSTALLER" --harness cursor
+
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Removed retired wrapper $INSTALL_HOME/.local/bin/github-mcp-keychain"* ]]
+  [ ! -L "$INSTALL_HOME/.local/bin/github-mcp-keychain" ]
+  [ "$(readlink "$INSTALL_HOME/.local/bin/github-mcp-1password")" = \
+    "$REPO_ROOT/mcp/bin/github-mcp-1password" ]
 }
 
 @test "a second installation is idempotent" {
@@ -381,7 +405,7 @@ EOF
 
 @test "keeps a matching Claude stdio MCP" {
   jq -n \
-    --arg command "$INSTALL_HOME/.local/bin/github-mcp-keychain" \
+    --arg command "$INSTALL_HOME/.local/bin/github-mcp-1password" \
     '{mcpServers:{github:{type:"stdio",command:$command,args:["stdio"]}}}' \
     >"$INSTALL_HOME/.claude.json"
 
@@ -392,9 +416,9 @@ EOF
   [[ "$output" != *'claude mcp add --scope user github'* ]]
 }
 
-@test "GitHub wrapper exposes the Keychain value only to its child" {
+@test "GitHub wrapper exposes the 1Password value only to its child" {
   run env \
-    GITHUB_MCP_SECURITY_BIN="$FAKE_BIN/security" \
+    GITHUB_MCP_OP_BIN="$FAKE_BIN/op" \
     MCP_BIN="$FAKE_BIN/github-mcp-server" \
     "$WRAPPER"
 
@@ -403,16 +427,45 @@ EOF
   [[ "$output" != *'test-credential'* ]]
 }
 
-@test "GitHub wrapper fails closed when the Keychain item is missing" {
-  export MCP_TEST_SECURITY_FAILURE=github
-
+@test "GitHub wrapper reads an overridden 1Password reference" {
   run env \
-    GITHUB_MCP_SECURITY_BIN="$FAKE_BIN/security" \
+    GITHUB_MCP_OP_BIN="$FAKE_BIN/op" \
+    GITHUB_MCP_OP_REFERENCE=op://Work/GitHub/token \
+    MCP_TEST_OP_EXPECTED_REFERENCE=op://Work/GitHub/token \
+    MCP_BIN="$FAKE_BIN/github-mcp-server" \
+    "$WRAPPER"
+
+  [ "$status" -eq 0 ]
+  [ "$output" = stdio ]
+}
+
+@test "GitHub wrapper fails closed when 1Password cannot read the reference" {
+  run env \
+    GITHUB_MCP_OP_BIN="$FAKE_BIN/op" \
+    MCP_TEST_OP_FAILURE=1 \
     MCP_BIN="$FAKE_BIN/github-mcp-server" \
     "$WRAPPER"
 
   [ "$status" -eq 1 ]
-  [[ "$output" == *'Keychain item labeled GITHUB_MCP_PAT is missing'* ]]
+  [[ "$output" == *'cannot read op://Private/GITHUB_MCP_PAT/credential from 1Password'* ]]
+}
+
+@test "GitHub wrapper fails closed when the 1Password CLI is unavailable" {
+  run -127 env \
+    GITHUB_MCP_OP_BIN="$TEST_ROOT/missing-op" \
+    MCP_BIN="$FAKE_BIN/github-mcp-server" \
+    "$WRAPPER"
+
+  [[ "$output" == *'GITHUB_MCP_OP_BIN must be an absolute executable path'* ]]
+}
+
+@test "GitHub wrapper rejects a relative 1Password CLI override" {
+  run -127 env \
+    GITHUB_MCP_OP_BIN=op \
+    MCP_BIN="$FAKE_BIN/github-mcp-server" \
+    "$WRAPPER"
+
+  [[ "$output" == *'GITHUB_MCP_OP_BIN must be an absolute executable path'* ]]
 }
 
 @test "Discord wrapper exposes the Keychain value only to its pinned child" {

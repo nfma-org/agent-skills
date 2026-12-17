@@ -13,6 +13,8 @@ claude_fragment=${MCP_CLAUDE_FRAGMENT:-"$repo_root/mcp/claude/mcp-fragment.json"
 wrapper_root="$repo_root/mcp/bin"
 install_home=${MCP_INSTALL_HOME:-"${HOME:-}"}
 security_bin=${MCP_SECURITY_BIN:-/usr/bin/security}
+op_bin=${MCP_OP_BIN:-}
+github_op_reference=${GITHUB_MCP_OP_REFERENCE:-op://Private/GITHUB_MCP_PAT/credential}
 node_check_bin=${MCP_NODE_CHECK_BIN:-"$wrapper_root/nvm-default-exec"}
 codex_config_updater="$repo_root/scripts/update-codex-mcp-config.cjs"
 discord_profile_bin=${MCP_DISCORD_PROFILE_BIN:-"$install_home/.local/bin/npx"}
@@ -188,6 +190,33 @@ keychain_item_available() {
   [ -n "$keychain_value" ]
 }
 
+resolve_op_bin() {
+  local candidate
+  if [ -n "$op_bin" ]; then
+    case "$op_bin" in
+      /*) [ -x "$op_bin" ] || die "1Password CLI is unavailable at $op_bin" ;;
+      *) die 'MCP_OP_BIN must be an absolute path' ;;
+    esac
+    return 0
+  fi
+  if op_bin=$(command -v op 2>/dev/null); then
+    return 0
+  fi
+  for candidate in /opt/homebrew/bin/op /usr/local/bin/op; do
+    if [ -x "$candidate" ]; then
+      op_bin=$candidate
+      return 0
+    fi
+  done
+  die '1Password CLI (op) is unavailable'
+}
+
+op_reference_available() {
+  local op_value
+  op_value=$("$op_bin" read --no-newline "$1" 2>/dev/null) || return 1
+  [ -n "$op_value" ]
+}
+
 validate_node_runtime() {
   local node_version
   local node_major
@@ -283,8 +312,9 @@ preflight() {
       || die "Keychain item HF_TOKEN is missing for $account_name"
     keychain_item_available -s DISCORD_MCP_TOKEN -a "$account_name" \
       || die "Keychain item DISCORD_MCP_TOKEN is missing for $account_name"
-    keychain_item_available -l GITHUB_MCP_PAT \
-      || die 'Keychain item labeled GITHUB_MCP_PAT is missing'
+    resolve_op_bin
+    op_reference_available "$github_op_reference" \
+      || die "1Password reference $github_op_reference is unavailable"
     command -v github-mcp-server >/dev/null 2>&1 \
       || [ -x /opt/homebrew/bin/github-mcp-server ] \
       || [ -x /usr/local/bin/github-mcp-server ] \
@@ -698,7 +728,7 @@ install_wrappers() {
     hf-mcp-filter.js \
     hf-mcp-remote \
     serena-mcp \
-    github-mcp-keychain \
+    github-mcp-1password \
     discord-mcp-keychain \
     guardian-mcp; do
     link_tracked_file \
@@ -706,6 +736,19 @@ install_wrappers() {
       "$install_home/.local/bin/$wrapper_name" \
       "local-bin-$wrapper_name"
   done
+}
+
+remove_retired_wrappers() {
+  local target_file="$install_home/.local/bin/github-mcp-keychain"
+  [ -L "$target_file" ] \
+    && [ "$(readlink "$target_file")" = "$wrapper_root/github-mcp-keychain" ] \
+    || return 0
+  if [ "$dry_run" -eq 1 ]; then
+    note "Would remove retired wrapper $target_file"
+    return 0
+  fi
+  /bin/rm -f "$target_file"
+  note "Removed retired wrapper $target_file"
 }
 
 setup_discord_profile() {
@@ -1084,7 +1127,7 @@ verify_links() {
   for wrapper_name in \
     aikido-mcp-isolated-home.cjs chrome-devtools-vivaldi \
     nvm-default-exec npx hf-mcp-filter.js \
-    hf-mcp-remote serena-mcp github-mcp-keychain discord-mcp-keychain \
+    hf-mcp-remote serena-mcp github-mcp-1password discord-mcp-keychain \
     guardian-mcp; do
     target_file="$install_home/.local/bin/$wrapper_name"
     [ -L "$target_file" ] || die "wrapper is not linked: $target_file"
@@ -1150,6 +1193,7 @@ verify_installed_state() {
 if harness_install_selected; then
   preflight
   install_wrappers
+  remove_retired_wrappers
   setup_discord_profile
   install_native_plugins
 
