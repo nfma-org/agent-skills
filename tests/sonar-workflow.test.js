@@ -52,49 +52,45 @@ function dependabotUpdate(ecosystem) {
   return dependabotConfig.slice(start, next === -1 ? undefined : next);
 }
 
-test("classifies pull-request trust before checkout without loading secrets", () => {
-  const classifier = workflowStep("Classify pull request trust");
+test("gates the Sonar job before granting OIDC to a trusted run", () => {
+  const sonarJob = workflow.slice(
+    workflow.indexOf("  sonar:\n"),
+    workflow.indexOf("    steps:\n"),
+  );
 
-  assert.ok(
-    workflow.indexOf("Classify pull request trust") <
-      workflow.indexOf("Check out full history"),
+  assert.match(workflow, /^permissions: \{\}$/m);
+  assert.match(
+    sonarJob.replace(/\s+/g, " "),
+    /if: >- \$\{\{ github\.event_name != 'pull_request' \|\| \(github\.event\.pull_request\.user\.login != 'dependabot\[bot\]' && github\.event\.pull_request\.head\.repo\.full_name == github\.repository\) \}\}/,
   );
   assert.match(
-    classifier,
-    /github\.event\.pull_request\.user\.login == 'dependabot\[bot\]'/,
+    sonarJob,
+    /permissions:\n {6}contents: read\n {6}id-token: write #[^\n]+\n/,
   );
-  assert.match(
-    classifier,
-    /github\.event\.pull_request\.head\.repo\.full_name != github\.repository/,
-  );
+  assert.match(sonarJob, /environment: sonar/);
   assert.doesNotMatch(
-    classifier,
-    /github\.event\.pull_request\.head\.repo\.fork/,
+    workflow,
+    /pull_request_target:|github\.actor|\.head\.repo\.fork/,
   );
-  assert.doesNotMatch(classifier, /github\.actor|secrets\.SONAR_TOKEN/);
 });
 
-test("gates every repository-controlled and secret-bearing step", () => {
-  for (const name of [
-    "Check out full history",
-    "Check for SonarQube Cloud token",
-    "Scan and wait for the quality gate",
-  ]) {
-    assert.match(
-      workflowStep(name),
-      /if: steps\.trust\.outputs\.trusted == 'true'/,
-      `workflow step is not trust-gated: ${name}`,
-    );
-  }
+test("passes only the short-lived Sonar OIDC token to the quality gate", () => {
+  const checkout = workflowStep("Check out full history");
+  const auth = workflowStep("Authenticate to SonarQube Cloud with OIDC");
+  const scan = workflowStep("Scan and wait for the quality gate");
 
+  assert.ok(workflow.indexOf(checkout) < workflow.indexOf(auth));
+  assert.ok(workflow.indexOf(auth) < workflow.indexOf(scan));
+  assert.match(checkout, /persist-credentials: false/);
+  assert.match(auth, /SonarSource\/sonarqube-auth-action@[a-f0-9]{40}\b/);
+  assert.match(auth, /project-key: nfma_agent-skills/);
+  assert.match(auth, /export-env: false/);
   assert.match(
-    workflowStep("Check for SonarQube Cloud token"),
-    /if \[ -z "\$SONAR_TOKEN" \]/,
+    scan,
+    /SONAR_TOKEN: \$\{\{ steps\.sonar-auth\.outputs\.sonar-token \}\}/,
   );
-  assert.match(
-    workflowStep("Scan and wait for the quality gate"),
-    /-Dsonar\.qualitygate\.wait=true/,
-  );
+  assert.match(scan, /-Dsonar\.qualitygate\.wait=true/);
+  assert.doesNotMatch(workflow, /secrets\.SONAR_TOKEN|continue-on-error:/);
 });
 
 test("scopes Dependabot auto-merge to same-repository bot pull requests", () => {

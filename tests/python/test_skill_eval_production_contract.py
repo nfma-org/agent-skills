@@ -7,7 +7,9 @@ import unittest
 from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 
+from scripts.skill_evals import validation
 from scripts.skill_evals.materialize import generated_files
 from scripts.skill_evals.planning import build_plan, deployed_bundle_digest, write_external_plan
 from scripts.skill_evals.validation import (
@@ -22,6 +24,12 @@ from scripts.skill_evals.validation import (
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 REGISTRY = json.loads((REPOSITORY_ROOT / "evals" / "registry.json").read_text())
+
+
+class PlanFixtureDate(date):
+    @classmethod
+    def today(cls) -> PlanFixtureDate:
+        return cls(2026, 8, 16)
 
 
 def walk_keys(value: Any) -> set[str]:
@@ -185,6 +193,7 @@ class SkillEvalProductionContractTests(unittest.TestCase):
 
         self.assertTrue(any("resolve to a directory inside" in error for error in errors))
 
+    @patch.object(validation, "date", PlanFixtureDate)
     def test_plan_pairs_positive_arms_and_runs_near_misses_with_skill_only(self) -> None:
         plan = build_plan(
             REPOSITORY_ROOT,
@@ -226,7 +235,8 @@ class SkillEvalProductionContractTests(unittest.TestCase):
 
     def test_harness_profile_is_fail_closed_and_rejects_bypass_flags(self) -> None:
         profile = json.loads((REPOSITORY_ROOT / "evals" / "harnesses.json").read_text())
-        self.assertEqual(validate_harness_profile(profile, today=date(2026, 8, 16)), [])
+        recheck = date.fromisoformat(profile["recheck_date"])
+        self.assertEqual(validate_harness_profile(profile, today=recheck), [])
         self.assertEqual(
             {lane["status"] for lane in profile["lanes"] if lane["harness"] != "claude-code"},
             {"unavailable"},
@@ -234,10 +244,10 @@ class SkillEvalProductionContractTests(unittest.TestCase):
 
         unsafe = copy.deepcopy(profile)
         unsafe["lanes"][-1]["arguments"].append("--dangerously-skip-permissions")
-        errors = validate_harness_profile(unsafe, today=date(2026, 8, 16))
+        errors = validate_harness_profile(unsafe, today=recheck)
         self.assertTrue(any("trust-bypass" in error for error in errors))
 
-        stale_errors = validate_harness_profile(profile, today=date(2026, 11, 17))
+        stale_errors = validate_harness_profile(profile, today=recheck + timedelta(days=1))
         self.assertTrue(any("qualification is stale" in error for error in stale_errors))
 
     def test_production_evidence_requires_all_four_current_harnesses(self) -> None:

@@ -254,13 +254,16 @@ review. Dependabot checks the root npm and uv dependencies and GitHub Actions
 every week. The immutable `skill-audit` release pin is upgraded explicitly with
 provenance review.
 
-SonarQube Cloud is configured for organization `nfma` and project
-`nfma_agent-skills`. Disable Automatic Analysis under **Administration →
-Analysis Method** so SonarQube Cloud uses the repository's
-`sonar-project.properties`. Create the `sonar` GitHub environment and add a
-`SONAR_TOKEN` environment secret, then add the same name and value as a
-Dependabot secret. The workflow fails explicitly when the token is absent and
-waits for the quality gate.
+Both Semgrep workflows use `scripts/run-semgrep-linux.sh` on Linux x86-64.
+The script verifies the pinned wheel digest and extracts only the native
+scanner and its libraries. Semgrep 1.173.0 needs `--experimental` to run
+the native CLI without the Python wrapper. Each job checks the scanner
+version against the rule-pack lock and verifies that a test finding fails
+the scan. When upgrading Semgrep, update the wheel URL and SHA-256 with
+the version in `scripts/semgrep_packs.py` and `.semgrep/packs.lock.json`.
+
+SonarQube Cloud runs a CI quality gate for project `nfma_agent-skills`.
+See [SonarQube Cloud](#sonarqube-cloud) for the GitHub OIDC setup.
 
 Run the local gates with:
 
@@ -278,11 +281,19 @@ npm test
 ## SonarQube Cloud
 
 CI-based analysis uses `sonar-project.properties` for project
-`nfma_agent-skills`. Automatic Analysis must be disabled under **Administration
-→ Analysis Method** in SonarQube Cloud. Add a repository Actions secret named
-`SONAR_TOKEN`. Dependabot and fork pull requests, which cannot read Actions
-secrets, skip the scan with a warning; a missing token on any other run fails
-the job. The workflow waits for the quality gate when the scan runs.
+`nfma_agent-skills` in organization `nfma`. Keep the project bound to this
+GitHub repository and Automatic Analysis disabled in the project's
+**Administration → Analysis Method**.
+
+A SonarQube Cloud organization admin must enable **Secretless analysis for
+GitHub Actions** under **Administration → Organization settings → Analysis →
+Analysis method**. The workflow retains the `sonar` GitHub environment and uses
+OIDC to pass a short-lived, project-scoped token only to the scan step. No stored
+`SONAR_TOKEN` is needed in Actions or Dependabot for this workflow.
+
+Dependabot and fork pull requests skip the Sonar job before it can request an
+OIDC token. Trusted runs fail if authentication fails or the quality gate does
+not pass.
 
 ## Maintenance
 
