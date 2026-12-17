@@ -8,7 +8,6 @@ on:
     branches: [main]
 
 permissions:
-  attestations: read # Verify provenance for pinned release assets.
   contents: read
 
 concurrency:
@@ -44,6 +43,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
+          set -euo pipefail
           pin_field() {
             node -p \
               'JSON.parse(require("node:fs").readFileSync(".skill-audit-release.json"))[process.argv[1]]' \
@@ -56,23 +56,30 @@ jobs:
           descriptor_asset="$RUNNER_TEMP/$descriptor_name"
 
           gh release download "$release_tag" \
-            --repo "$source_repository" \
+            --repo nfma-org/skill-audit \
             --pattern "$descriptor_name" \
             --dir "$RUNNER_TEMP"
           node scripts/verify-skill-audit-release.mjs \
             --release-descriptor "$descriptor_asset"
-          gh attestation verify .skill-audit-release.json \
-            --repo "$source_repository" \
-            --signer-workflow "$source_repository/.github/workflows/release.yml" \
-            --source-digest "$source_commit" \
-            --source-ref "refs/tags/$release_tag" \
-            --deny-self-hosted-runners
-          gh attestation verify vendor/skill-audit/dist/skill-audit.mjs \
-            --repo "$source_repository" \
-            --signer-workflow "$source_repository/.github/workflows/release.yml" \
-            --source-digest "$source_commit" \
-            --source-ref "refs/tags/$release_tag" \
-            --deny-self-hosted-runners
+
+          # The transfer changed the download location. The v0.10.2 certificate
+          # still identifies the original repository and owner at signing time.
+          bundle=".github/attestations/skill-audit-${release_tag}.sigstore.json"
+          for artifact in .skill-audit-release.json vendor/skill-audit/dist/skill-audit.mjs; do
+            gh attestation verify "$artifact" \
+              --bundle "$bundle" \
+              --repo "$source_repository" \
+              --signer-workflow "$source_repository/.github/workflows/release.yml" \
+              --source-digest "$source_commit" \
+              --source-ref "refs/tags/$release_tag" \
+              --deny-self-hosted-runners \
+              --format json |
+              jq -e 'any(.[].verificationResult.signature.certificate;
+                .sourceRepositoryIdentifier == "1335052045" and
+                .sourceRepositoryOwnerIdentifier == "76738"
+              )' >/dev/null
+            echo "Verified release provenance for $artifact"
+          done
 
       - name: Test the release contract
         run: node --test tests/skill-audit-release.test.js

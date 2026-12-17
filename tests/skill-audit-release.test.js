@@ -88,6 +88,31 @@ test("pins the byte-exact v0.10.2 release descriptor", () => {
   }
 });
 
+test("the archived release bundle names both pinned artifacts", () => {
+  const { descriptor } = verifier.loadPinnedDescriptor();
+  assert.equal(descriptor.sourceRepository, "nfma/skill-audit");
+  const bundlePath = join(
+    repositoryRoot,
+    ".github/attestations",
+    `skill-audit-${descriptor.tag}.sigstore.json`,
+  );
+  const bundle = JSON.parse(readFileSync(bundlePath, "utf8"));
+  const statement = JSON.parse(
+    Buffer.from(bundle.dsseEnvelope.payload, "base64").toString("utf8"),
+  );
+  assert.equal(statement.predicateType, "https://slsa.dev/provenance/v1");
+  assert.deepEqual(statement.subject, [
+    {
+      name: `skill-audit-${descriptor.tag}-release.json`,
+      digest: { sha256: verifier.PIN_SHA256 },
+    },
+    {
+      name: descriptor.executable.name,
+      digest: { sha256: descriptor.executable.sha256 },
+    },
+  ]);
+});
+
 test("verifies every consumer documentation file and aggregate", () => {
   const { descriptor } = verifier.loadPinnedDescriptor();
   assert.equal(
@@ -253,7 +278,10 @@ test("re-downloads and verifies a replacement for a corrupt installation", async
     });
 
     assert.match(events[0] ?? "", /failed verification: .*identity mismatch/);
-    assert.match(events[1] ?? "", /^fetch:https:\/\/github\.com\//);
+    assert.equal(
+      events[1],
+      `fetch:https://github.com/nfma-org/skill-audit/releases/download/${descriptor.tag}/${descriptor.executable.name}`,
+    );
     assert.equal(
       verifier.sha256(readFileSync(installedExecutable)),
       descriptor.executable.sha256,
