@@ -107,9 +107,12 @@ Credential item titled `GITHUB_MCP_PAT` in the `Private` vault, with the token
 in its `credential` field. Install the 1Password CLI (`op`) and enable
 **Settings > Developer > Integrate with 1Password CLI** in the desktop app. The
 `github-mcp-1password` wrapper reads `op://Private/GITHUB_MCP_PAT/credential`
-(override with `GITHUB_MCP_OP_REFERENCE`) each time a client starts the GitHub
-MCP server, so expect a Touch ID prompt then; the installer preflight reads the
-reference once as well. Re-running the installer removes the retired
+each time a client starts the GitHub MCP server, so expect a Touch ID prompt
+then; the installer preflight reads the reference once as well. To use another
+item, put its secret reference on one line in
+`~/.config/github-mcp-1password/op-reference`. Clients do not pass shell
+variables to MCP servers consistently, so `GITHUB_MCP_OP_REFERENCE` only
+overrides that file for direct runs. Re-running the installer removes the retired
 `~/.local/bin/github-mcp-keychain` link.
 
 Store the Hugging Face token in macOS Keychain under the `HF_TOKEN` service:

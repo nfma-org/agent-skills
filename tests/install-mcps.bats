@@ -150,6 +150,18 @@ EOF
   [[ "$output" == *'1Password reference op://Private/GITHUB_MCP_PAT/credential is unavailable'* ]]
 }
 
+@test "preflight checks the machine-local GitHub 1Password reference" {
+  mkdir -p "$INSTALL_HOME/.config/github-mcp-1password"
+  printf '%s\n' op://Work/GitHub/token \
+    >"$INSTALL_HOME/.config/github-mcp-1password/op-reference"
+  export MCP_TEST_OP_FAILURE=1
+
+  run "$INSTALLER" --dry-run --harness cursor
+
+  [ "$status" -eq 1 ]
+  [[ "$output" == *'1Password reference op://Work/GitHub/token is unavailable'* ]]
+}
+
 @test "fails when the 1Password CLI is unavailable" {
   run env MCP_OP_BIN="$TEST_ROOT/missing-op" \
     "$INSTALLER" --dry-run --harness cursor
@@ -418,6 +430,7 @@ EOF
 
 @test "GitHub wrapper exposes the 1Password value only to its child" {
   run env \
+    HOME="$INSTALL_HOME" \
     GITHUB_MCP_OP_BIN="$FAKE_BIN/op" \
     MCP_BIN="$FAKE_BIN/github-mcp-server" \
     "$WRAPPER"
@@ -439,8 +452,25 @@ EOF
   [ "$output" = stdio ]
 }
 
+@test "GitHub wrapper reads the machine-local 1Password reference" {
+  mkdir -p "$INSTALL_HOME/.config/github-mcp-1password"
+  printf '%s\n' op://Work/GitHub/token \
+    >"$INSTALL_HOME/.config/github-mcp-1password/op-reference"
+
+  run env \
+    HOME="$INSTALL_HOME" \
+    GITHUB_MCP_OP_BIN="$FAKE_BIN/op" \
+    MCP_TEST_OP_EXPECTED_REFERENCE=op://Work/GitHub/token \
+    MCP_BIN="$FAKE_BIN/github-mcp-server" \
+    "$WRAPPER"
+
+  [ "$status" -eq 0 ]
+  [ "$output" = stdio ]
+}
+
 @test "GitHub wrapper fails closed when 1Password cannot read the reference" {
   run env \
+    HOME="$INSTALL_HOME" \
     GITHUB_MCP_OP_BIN="$FAKE_BIN/op" \
     MCP_TEST_OP_FAILURE=1 \
     MCP_BIN="$FAKE_BIN/github-mcp-server" \
