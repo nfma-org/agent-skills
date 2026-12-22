@@ -14,7 +14,12 @@ wrapper_root="$repo_root/mcp/bin"
 install_home=${MCP_INSTALL_HOME:-"${HOME:-}"}
 security_bin=${MCP_SECURITY_BIN:-/usr/bin/security}
 op_bin=${MCP_OP_BIN:-}
-github_op_reference=${GITHUB_MCP_OP_REFERENCE:-op://Private/GITHUB_MCP_PAT/credential}
+github_op_reference=${GITHUB_MCP_OP_REFERENCE:-}
+github_op_reference_file="$install_home/.config/github-mcp-1password/op-reference"
+if [ -z "$github_op_reference" ] && [ -r "$github_op_reference_file" ]; then
+  github_op_reference=$(<"$github_op_reference_file")
+fi
+github_op_reference=${github_op_reference:-op://Private/GITHUB_MCP_PAT/credential}
 node_check_bin=${MCP_NODE_CHECK_BIN:-"$wrapper_root/nvm-default-exec"}
 codex_config_updater="$repo_root/scripts/update-codex-mcp-config.cjs"
 discord_profile_bin=${MCP_DISCORD_PROFILE_BIN:-"$install_home/.local/bin/npx"}
