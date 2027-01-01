@@ -48,5 +48,4 @@ skips = ["B101"]
 
 [tool.uv]
 exclude-newer = "7 days"
-# Keep CI pinned and accept compatible patch releases used by Dependabot.
-required-version = ">=0.13.7,<0.14"
+required-version = ">=0.13.7"
