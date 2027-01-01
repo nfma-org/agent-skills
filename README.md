@@ -115,11 +115,13 @@ variables to MCP servers consistently, so `GITHUB_MCP_OP_REFERENCE` only
 overrides that file for direct runs. Re-running the installer removes the retired
 `~/.local/bin/github-mcp-keychain` link.
 
-Store the Hugging Face token in macOS Keychain under the `HF_TOKEN` service:
-
-```sh
-security add-generic-password -U -s HF_TOKEN -a "$USER" -w
-```
+For Codex, Cursor and Antigravity, store a fine-grained Hugging Face token
+in 1Password at `op://Private/hugging face/user access token`. The field name
+matches the native `op plugin init hf` shell plugin. For a different item,
+put its secret reference (not the token) on one line in
+`~/.config/hf-mcp-remote/op-reference`. `HF_MCP_OP_REFERENCE` takes precedence
+when supplied. Both the installer and `hf-mcp-remote` require access to this
+field. Claude uses the hosted Hugging Face connection instead.
 
 OAuth, Keychain, and 1Password contents remain machine-local.
 
