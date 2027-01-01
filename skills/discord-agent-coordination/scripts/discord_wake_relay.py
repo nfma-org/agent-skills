@@ -19,7 +19,7 @@ import time
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import IO, Any, cast
+from typing import IO, Any
 
 from discord_coordination import (
     CoordinationError,
@@ -669,7 +669,7 @@ class McpClient:
     def _pipes(self) -> tuple[IO[bytes], IO[bytes]]:
         if self.process is None or self.process.stdin is None or self.process.stdout is None:
             raise RelayUnavailableError("Discord MCP process is unavailable")
-        return cast(IO[bytes], self.process.stdin), cast(IO[bytes], self.process.stdout)
+        return self.process.stdin, self.process.stdout
 
     def _send(self, message: dict[str, object]) -> None:
         stdin, _stdout = self._pipes()
