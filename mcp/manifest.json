@@ -37,8 +37,8 @@
       "environmentVariable": "GITHUB_PERSONAL_ACCESS_TOKEN"
     },
     "hf": {
-      "source": "macos-keychain",
-      "service": "HF_TOKEN",
+      "source": "1password-cli",
+      "reference": "op://Private/hugging face/user access token",
       "environmentVariable": "HF_MCP_TOKEN"
     }
   }

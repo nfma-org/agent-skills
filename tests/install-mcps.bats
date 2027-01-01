@@ -123,13 +123,17 @@ EOF
   [[ "$output" == *'Set a supported NVM default and rerun.'* ]]
 }
 
-@test "fails when the Hugging Face Keychain item is unavailable" {
-  export MCP_TEST_SECURITY_FAILURE=hf
+@test "requires a readable Hugging Face credential only for clients using the local bridge" {
+  export MCP_TEST_OP_FAILURE=hf
 
   run "$INSTALLER" --dry-run --harness cursor
 
   [ "$status" -eq 1 ]
-  [[ "$output" == *'Keychain item HF_TOKEN is missing'* ]]
+  [[ "$output" == *'1Password reference op://Private/hugging face/user access token is unavailable'* ]]
+
+  run "$INSTALLER" --dry-run --harness claude
+
+  [ "$status" -eq 0 ]
 }
 
 @test "fails when the Discord Keychain item is unavailable" {
@@ -496,6 +500,33 @@ EOF
     "$WRAPPER"
 
   [[ "$output" == *'GITHUB_MCP_OP_BIN must be an absolute executable path'* ]]
+}
+
+@test "Hugging Face bridge uses the same machine-local reference as preflight and refuses an empty token" {
+  mkdir -p "$INSTALL_HOME/.config/hf-mcp-remote"
+  export MCP_TEST_HF_REFERENCE='op://Work/Hub/user access token'
+  printf '%s\n' "$MCP_TEST_HF_REFERENCE" >"$INSTALL_HOME/.config/hf-mcp-remote/op-reference"
+
+  run "$INSTALLER" --harness cursor
+  [ "$status" -eq 0 ]
+
+  cat >"$FAKE_BIN/hf-node" <<'EOF'
+#!/bin/sh
+[ "$HF_MCP_TOKEN" = test-hf-credential ] || exit 1
+printf 'authenticated bridge\n'
+EOF
+  chmod +x "$FAKE_BIN/hf-node"
+  ln -sf "$FAKE_BIN/hf-node" "$INSTALL_HOME/.local/bin/nvm-default-exec"
+  export HF_MCP_LOG_STDERR=0
+
+  run env HOME="$INSTALL_HOME" "$INSTALL_HOME/.local/bin/hf-mcp-remote"
+  [ "$status" -eq 0 ]
+  [ "$output" = 'authenticated bridge' ]
+
+  run env HOME="$INSTALL_HOME" HF_MCP_TOKEN=stale MCP_TEST_OP_FAILURE=empty-hf \
+    "$INSTALL_HOME/.local/bin/hf-mcp-remote"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *'cannot read op://Work/Hub/user access token from 1Password'* ]]
 }
 
 @test "Discord wrapper exposes the Keychain value only to its pinned child" {

@@ -217,9 +217,7 @@ resolve_op_bin() {
 }
 
 op_reference_available() {
-  local op_value
-  op_value=$("$op_bin" read --no-newline "$1" 2>/dev/null) || return 1
-  [ -n "$op_value" ]
+  "$op_bin" read --no-newline "$1" 2>/dev/null | LC_ALL=C grep . >/dev/null
 }
 
 validate_node_runtime() {
@@ -313,13 +311,23 @@ preflight() {
   if [ "$install_codex" -eq 1 ] || [ "$install_claude" -eq 1 ] \
     || [ "$install_cursor" -eq 1 ] || [ "$install_antigravity" -eq 1 ]; then
     account_name=${USER:-$(/usr/bin/id -un)}
-    keychain_item_available -s HF_TOKEN -a "$account_name" \
-      || die "Keychain item HF_TOKEN is missing for $account_name"
     keychain_item_available -s DISCORD_MCP_TOKEN -a "$account_name" \
       || die "Keychain item DISCORD_MCP_TOKEN is missing for $account_name"
     resolve_op_bin
     op_reference_available "$github_op_reference" \
       || die "1Password reference $github_op_reference is unavailable"
+    if [ "$install_codex" -eq 1 ] || [ "$install_cursor" -eq 1 ] || [ "$install_antigravity" -eq 1 ]; then
+      local hf_reference=${HF_MCP_OP_REFERENCE:-}
+      local hf_reference_file="$install_home/.config/hf-mcp-remote/op-reference"
+      if [ -z "$hf_reference" ] && [ -r "$hf_reference_file" ]; then
+        hf_reference=$(<"$hf_reference_file")
+      fi
+      if [ -z "$hf_reference" ]; then
+        hf_reference=$(jq -er '.credentials.hf.reference' "$manifest")
+      fi
+      op_reference_available "$hf_reference" \
+        || die "1Password reference $hf_reference is unavailable"
+    fi
     command -v github-mcp-server >/dev/null 2>&1 \
       || [ -x /opt/homebrew/bin/github-mcp-server ] \
       || [ -x /usr/local/bin/github-mcp-server ] \
