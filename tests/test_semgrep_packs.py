@@ -66,6 +66,61 @@ class SemgrepPackTests(TestCase):
 
         self.assertEqual(normalized, committed)
 
+    def download(self, directory: Path, *responses: tuple[int, str, bytes]) -> list[str]:
+        pending = iter(responses)
+        requested = []
+
+        def fetch(argv, **kwargs):
+            requested.append(argv[-1])
+            code, status, content = next(pending)
+            Path(argv[argv.index("--output") + 1]).write_bytes(content)
+            return PACKS.subprocess.CompletedProcess(argv, code, stdout=status)
+
+        with mock.patch.object(PACKS.subprocess, "run", side_effect=fetch), mock.patch.object(
+            PACKS.time, "sleep"
+        ), redirect_stderr(io.StringIO()):
+            PACKS._download_packs(directory)
+        return requested
+
+    def test_only_the_failed_pack_is_retried_before_verification(self) -> None:
+        default, audit = CONTENTS
+        for code, status in ((0, "200"), (22, "429"), (22, "503"), (28, "000")):
+            with self.subTest(status=status), tempfile.TemporaryDirectory() as tmp:
+                directory = Path(tmp)
+                requested = self.download(
+                    directory,
+                    (0, "200", CONTENTS[default]),
+                    (code, status, b"registry unavailable"),
+                    (0, "200", CONTENTS[audit]),
+                )
+                self.assertEqual(requested, [default, audit, audit])
+                self.assertEqual(len(PACKS.verify_packs(manifest(), directory)), 2)
+
+    def test_exhausted_retries_do_not_publish_partial_packs(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            with self.assertRaisesRegex(PACKS.PackError, "p/security-audit after 3 attempts"):
+                self.download(
+                    directory,
+                    (0, "200", CONTENTS["https://semgrep.dev/c/p/default"]),
+                    *([(0, "200", b"<html>error</html>")] * 3),
+                )
+            self.assertEqual(list(directory.iterdir()), [])
+
+    def test_permanent_failures_and_integrity_drift_are_not_retried(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            for code, status in ((22, "403"), (0, "302"), (60, "000"), (63, "200")):
+                with self.subTest(code=code), self.assertRaisesRegex(PACKS.PackError, f"curl {code}"):
+                    self.download(directory, (code, status, b""))
+            self.download(
+                directory,
+                (0, "200", b"rules:\n- id: changed\n"),
+                (0, "200", CONTENTS["https://semgrep.dev/c/p/security-audit"]),
+            )
+            with self.assertRaisesRegex(PACKS.PackError, "integrity differs"):
+                PACKS.verify_packs(manifest(), directory)
+
     def test_verifies_only_integrity_matched_regular_files(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             inputs = Path(directory)
