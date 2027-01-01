@@ -37,13 +37,13 @@ Source: <https://github.com/LLMSecurity/skillguard>
 ## skill-audit
 
 `skills/skill-audit` is a byte-verified port of the installable documentation
-published with the immutable `nfma/skill-audit` release. The ignored runtime
+published with the immutable `nfma-org/skill-audit` release. The ignored runtime
 executable is downloaded from that release and verified against the tracked,
 attested descriptor before execution. The upstream package declares the MIT
 license and records its own upstream history.
 
-Source: <https://github.com/nfma/skill-audit>
+Source: <https://github.com/nfma-org/skill-audit>
 
-Pinned release: `v0.10.2`
+Pinned release: `v0.10.3`
 
-Release commit: `852f68e532799e89fd9fc48f9f86350873ab1bdd`
+Release commit: `11a0c4bf2e677071745c768c7f8a34d6e3e93ac7`

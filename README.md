@@ -14,10 +14,10 @@ Cursor, and Antigravity.
 - `mcp/cursor/` and `mcp/antigravity/` contain MCP-only configuration files
   that can safely be linked into those harnesses.
 - `mcp/bin/` contains portable launchers that resolve credentials from local
-  Keychain-backed stores at runtime.
+  Keychain- or 1Password-backed stores at runtime.
 - `services/` contains optional per-user service runtimes and their operations
   documentation.
-- `.skill-audit-release.json` pins the attested immutable `nfma/skill-audit`
+- `.skill-audit-release.json` pins the attested immutable `nfma-org/skill-audit`
   release descriptor byte-for-byte.
 - `skills/skill-audit` contains the descriptor-verified installable
   documentation; the ignored executable is installed under
@@ -87,7 +87,7 @@ because those files also contain unrelated user and project state.
 
 GitHub is a deliberate Codex exception to native plugin ownership: the native
 plugin requires a globally exported token, so Codex uses a tracked wrapper that
-loads a dedicated fine-grained PAT from macOS Keychain. Claude's native GitHub
+loads a dedicated fine-grained PAT through the 1Password CLI. Claude's native GitHub
 plugin has the same limitation, so Claude uses that wrapper directly as well.
 
 Codex keeps the native Chrome DevTools plugin installed for its bundled skills,
@@ -102,16 +102,28 @@ override those machine-local paths.
 
 No credentials belong in this repository. Create a fine-grained GitHub PAT at
 <https://github.com/settings/personal-access-tokens/new>, limit it to the
-required repositories and permissions, then store it interactively without
-putting it in shell history:
+required repositories and permissions, then save it in 1Password as an API
+Credential item titled `GITHUB_MCP_PAT` in the `Private` vault, with the token
+in its `credential` field. Install the 1Password CLI (`op`) and enable
+**Settings > Developer > Integrate with 1Password CLI** in the desktop app. The
+`github-mcp-1password` wrapper reads `op://Private/GITHUB_MCP_PAT/credential`
+each time a client starts the GitHub MCP server, so expect a Touch ID prompt
+then; the installer preflight reads the reference once as well. To use another
+item, put its secret reference on one line in
+`~/.config/github-mcp-1password/op-reference`. Clients do not pass shell
+variables to MCP servers consistently, so `GITHUB_MCP_OP_REFERENCE` only
+overrides that file for direct runs. Re-running the installer removes the retired
+`~/.local/bin/github-mcp-keychain` link.
 
-```sh
-security add-generic-password -U \
-  -l GITHUB_MCP_PAT -s GITHUB_MCP_PAT -a "$USER" -w
-```
+For Codex, Cursor and Antigravity, store a fine-grained Hugging Face token
+in 1Password at `op://Private/hugging face/user access token`. The field name
+matches the native `op plugin init hf` shell plugin. For a different item,
+put its secret reference (not the token) on one line in
+`~/.config/hf-mcp-remote/op-reference`. `HF_MCP_OP_REFERENCE` takes precedence
+when supplied. Both the installer and `hf-mcp-remote` require access to this
+field. Claude uses the hosted Hugging Face connection instead.
 
-Store the Hugging Face token the same way under the `HF_TOKEN` service. OAuth
-and Keychain contents remain machine-local.
+OAuth, Keychain, and 1Password contents remain machine-local.
 
 Notion uses its official hosted MCP endpoint and per-harness OAuth. After
 installing the shared baseline, authenticate Codex with
@@ -254,13 +266,16 @@ review. Dependabot checks the root npm and uv dependencies and GitHub Actions
 every week. The immutable `skill-audit` release pin is upgraded explicitly with
 provenance review.
 
-SonarQube Cloud is configured for organization `nfma` and project
-`nfma_agent-skills`. Disable Automatic Analysis under **Administration →
-Analysis Method** so SonarQube Cloud uses the repository's
-`sonar-project.properties`. Create the `sonar` GitHub environment and add a
-`SONAR_TOKEN` environment secret, then add the same name and value as a
-Dependabot secret. The workflow fails explicitly when the token is absent and
-waits for the quality gate.
+Both Semgrep workflows use `scripts/run-semgrep-linux.sh` on Linux x86-64.
+The script verifies the pinned wheel digest and extracts only the native
+scanner and its libraries. Semgrep 1.173.0 needs `--experimental` to run
+the native CLI without the Python wrapper. Each job checks the scanner
+version against the rule-pack lock and verifies that a test finding fails
+the scan. When upgrading Semgrep, update the wheel URL and SHA-256 with
+the version in `scripts/semgrep_packs.py` and `.semgrep/packs.lock.json`.
+
+SonarQube Cloud runs a CI quality gate for project `nfma_agent-skills`.
+See [SonarQube Cloud](#sonarqube-cloud) for the GitHub OIDC setup.
 
 Run the local gates with:
 
@@ -278,11 +293,19 @@ npm test
 ## SonarQube Cloud
 
 CI-based analysis uses `sonar-project.properties` for project
-`nfma_agent-skills`. Automatic Analysis must be disabled under **Administration
-→ Analysis Method** in SonarQube Cloud. Add a repository Actions secret named
-`SONAR_TOKEN`. Dependabot and fork pull requests, which cannot read Actions
-secrets, skip the scan with a warning; a missing token on any other run fails
-the job. The workflow waits for the quality gate when the scan runs.
+`nfma_agent-skills` in organization `nfma`. Keep the project bound to this
+GitHub repository and Automatic Analysis disabled in the project's
+**Administration → Analysis Method**.
+
+A SonarQube Cloud organization admin must enable **Secretless analysis for
+GitHub Actions** under **Administration → Organization settings → Analysis →
+Analysis method**. The workflow retains the `sonar` GitHub environment and uses
+OIDC to pass a short-lived, project-scoped token only to the scan step. No stored
+`SONAR_TOKEN` is needed in Actions or Dependabot for this workflow.
+
+Dependabot and fork pull requests skip the Sonar job before it can request an
+OIDC token. Trusted runs fail if authentication fails or the quality gate does
+not pass.
 
 ## Maintenance
 

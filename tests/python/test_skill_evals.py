@@ -5,8 +5,10 @@ import json
 import sys
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 from types import ModuleType
+from unittest.mock import patch
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 VALIDATION = REPOSITORY_ROOT / "scripts" / "skill_evals" / "validation.py"
@@ -22,12 +24,22 @@ def load_validation() -> ModuleType:
     return module
 
 
+class RegistryFixtureDate(date):
+    @classmethod
+    def today(cls) -> RegistryFixtureDate:
+        return cls(2026, 8, 16)
+
+
 class SkillEvalRegistryTests(unittest.TestCase):
     validation: ModuleType
 
     @classmethod
     def setUpClass(cls) -> None:
         cls.validation = load_validation()
+
+    def setUp(self) -> None:
+        # Exercise registry structure at the recorded snapshot; the live CLI checks freshness.
+        self.enterContext(patch.object(self.validation, "date", RegistryFixtureDate))
 
     def test_repository_registry_covers_every_discovered_skill_without_claiming_production(self) -> None:
         errors, summary = self.validation.validate_registry(

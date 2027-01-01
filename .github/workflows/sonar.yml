@@ -7,8 +7,7 @@ on:
   push:
     branches: [main]
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -17,46 +16,34 @@ concurrency:
 jobs:
   sonar:
     name: SonarQube Cloud
+    # Gate the whole job before granting OIDC or accessing the environment.
+    if: >-
+      ${{ github.event_name != 'pull_request' ||
+      (github.event.pull_request.user.login != 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository) }}
+    permissions:
+      contents: read
+      id-token: write # Exchange GitHub OIDC identity for a short-lived Sonar token.
     runs-on: ubuntu-latest
     environment: sonar
     timeout-minutes: 15
     steps:
-      - name: Classify pull request trust
-        id: trust
-        env:
-          UNTRUSTED_PULL_REQUEST: >-
-            ${{ github.event_name == 'pull_request' &&
-            (github.event.pull_request.user.login == 'dependabot[bot]' ||
-            github.event.pull_request.head.repo.full_name != github.repository) }}
-        run: |
-          if [ "$UNTRUSTED_PULL_REQUEST" = "true" ]; then
-            echo "trusted=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::Skipping SonarQube Cloud analysis for a Dependabot or fork pull request."
-          else
-            echo "trusted=true" >> "$GITHUB_OUTPUT"
-          fi
-
       - name: Check out full history
-        if: steps.trust.outputs.trusted == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Check for SonarQube Cloud token
-        if: steps.trust.outputs.trusted == 'true'
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-        run: |
-          if [ -z "$SONAR_TOKEN" ]; then
-            echo "SONAR_TOKEN is required; add it as a repository Actions secret." >&2
-            exit 1
-          fi
+      - name: Authenticate to SonarQube Cloud with OIDC
+        id: sonar-auth
+        uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2.0
+        with:
+          project-key: nfma_agent-skills
+          export-env: false
 
       - name: Scan and wait for the quality gate
-        if: steps.trust.outputs.trusted == 'true'
         uses: SonarSource/sonarqube-scan-action@22918119ff8e1ca75a623e15c8296b6ea4fbe28f # v8.2.1
         env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_TOKEN: ${{ steps.sonar-auth.outputs.sonar-token }}
         with:
           args: -Dsonar.qualitygate.wait=true -Dsonar.qualitygate.timeout=300

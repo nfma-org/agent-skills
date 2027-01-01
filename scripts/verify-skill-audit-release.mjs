@@ -24,7 +24,7 @@ import { dirname, join, posix, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 export const PIN_SHA256 =
-  "5cf3f5f9cd5bc9a4a37c19876c71ffe7362f6170908ae9559af7ea01c5ef232a";
+  "3e0b23ae42bc7c04e1e88a5a0045a609a435b7edfe8ced07697241aae7c3348d";
 export const LEGACY_SUBMODULE_COMMIT =
   "fffa3d82af71ec2ae0a314a3693f7b51ffd2b320";
 
@@ -165,9 +165,9 @@ function assertReleaseIdentity(descriptor) {
       `skill-audit release descriptor schemaVersion mismatch: expected 1, got ${displayValue(descriptor.schemaVersion)}`,
     );
   }
-  if (descriptor.sourceRepository !== "nfma/skill-audit") {
+  if (descriptor.sourceRepository !== "nfma-org/skill-audit") {
     throw new Error(
-      `skill-audit release descriptor sourceRepository mismatch: expected "nfma/skill-audit", got ${displayValue(descriptor.sourceRepository)}`,
+      `skill-audit release descriptor sourceRepository mismatch: expected "nfma-org/skill-audit", got ${displayValue(descriptor.sourceRepository)}`,
     );
   }
   const expectedTag = `v${descriptor.version}`;

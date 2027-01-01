@@ -67,14 +67,14 @@ function initializeLegacyCheckout(root) {
   return runGit(root, ["rev-parse", "HEAD"]).trim();
 }
 
-test("pins the byte-exact v0.10.2 release descriptor", () => {
+test("pins the byte-exact v0.10.3 release descriptor", () => {
   const { bytes, descriptor } = verifier.loadPinnedDescriptor();
   assert.equal(verifier.sha256(bytes), verifier.PIN_SHA256);
-  assert.equal(descriptor.version, "0.10.2");
+  assert.equal(descriptor.version, "0.10.3");
 
   const root = temporaryDirectory();
   try {
-    const released = join(root, "skill-audit-v0.10.2-release.json");
+    const released = join(root, "skill-audit-v0.10.3-release.json");
     writeFileSync(released, bytes);
     verifier.verifyReleaseDescriptorBytes(released);
 

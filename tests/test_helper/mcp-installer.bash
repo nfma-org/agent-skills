@@ -5,7 +5,7 @@ setup_installer_test() {
   # shellcheck disable=SC1007
   REPO_ROOT=$(CDPATH= cd -- "$(dirname -- "$BATS_TEST_FILENAME")/.." && pwd)
   INSTALLER="$REPO_ROOT/scripts/install-mcps.sh"
-  WRAPPER="$REPO_ROOT/mcp/bin/github-mcp-keychain"
+  WRAPPER="$REPO_ROOT/mcp/bin/github-mcp-1password"
   VIVALDI_WRAPPER="$REPO_ROOT/mcp/bin/chrome-devtools-vivaldi"
   DISCORD_WRAPPER="$REPO_ROOT/mcp/bin/discord-mcp-keychain"
   WAKE_RELAY_LAUNCHER="$REPO_ROOT/mcp/bin/discord-wake-relay"
@@ -25,6 +25,7 @@ setup_installer_test() {
   write_success_command agy
   write_node_check
   write_security_mock
+  write_op_mock
   write_github_server_mock
   write_discord_launcher_mock
   write_launchctl_mock
@@ -39,6 +40,7 @@ setup_installer_test() {
   export PATH="$FAKE_BIN:$PATH"
   export MCP_INSTALL_HOME="$INSTALL_HOME"
   export MCP_SECURITY_BIN="$FAKE_BIN/security"
+  export MCP_OP_BIN="$FAKE_BIN/op"
   export MCP_NODE_CHECK_BIN="$FAKE_BIN/node-check"
   export DISCORD_MCP_SECURITY_BIN="$FAKE_BIN/security"
   export DISCORD_MCP_NPX_BIN="$FAKE_BIN/discord-npx"
@@ -67,6 +69,10 @@ setup_installer_test() {
   unset MCP_TEST_LAUNCHCTL_FAILURE
   unset MCP_TEST_NODE_FAILURE
   unset MCP_TEST_NODE_VERSION
+  unset MCP_TEST_OP_FAILURE
+  unset GITHUB_MCP_OP_REFERENCE
+  unset HF_MCP_OP_REFERENCE
+  unset MCP_TEST_HF_REFERENCE
   unset MCP_TEST_SECURITY_FAILURE
   unset MCP_TEST_TRAYCER_FAILURE
   unset MCP_TEST_UNAME
@@ -107,14 +113,8 @@ write_security_mock() {
 #!/bin/sh
 set -eu
 case " $* " in
-  *' -s HF_TOKEN '*)
-    [ "${MCP_TEST_SECURITY_FAILURE:-}" != hf ] || exit 1
-    ;;
   *' -s DISCORD_MCP_TOKEN '*)
     [ "${MCP_TEST_SECURITY_FAILURE:-}" != discord ] || exit 1
-    ;;
-  *' -l GITHUB_MCP_PAT '*)
-    [ "${MCP_TEST_SECURITY_FAILURE:-}" != github ] || exit 1
     ;;
   *)
     exit 64
@@ -123,6 +123,25 @@ esac
 printf 'test-credential\n'
 EOF
   chmod +x "$FAKE_BIN/security"
+}
+
+write_op_mock() {
+  cat >"$FAKE_BIN/op" <<'EOF'
+#!/bin/sh
+set -eu
+[ "$#" -eq 3 ] && [ "$1 $2" = 'read --no-newline' ] || exit 64
+if [ "$3" = "${MCP_TEST_HF_REFERENCE:-op://Private/hugging face/user access token}" ]; then
+  [ "${MCP_TEST_OP_FAILURE:-}" != hf ] || exit 1
+  [ "${MCP_TEST_OP_FAILURE:-}" != empty-hf ] || exit 0
+  printf '%s' test-hf-credential
+else
+  [ "$3" = "${MCP_TEST_OP_EXPECTED_REFERENCE:-op://Private/GITHUB_MCP_PAT/credential}" ] || exit 1
+  [ "${MCP_TEST_OP_FAILURE:-0}" != 1 ] || exit 1
+  printf '%s' test-credential
+fi
+EOF
+  chmod +x "$FAKE_BIN/op"
+  return 0
 }
 
 write_discord_launcher_mock() {
@@ -327,7 +346,7 @@ write_github_server_mock() {
   cat >"$FAKE_BIN/github-mcp-server" <<'EOF'
 #!/bin/sh
 set -eu
-[ -n "${GITHUB_PERSONAL_ACCESS_TOKEN:-}" ]
+[ "${GITHUB_PERSONAL_ACCESS_TOKEN:-}" = test-credential ]
 printf '%s\n' "$*"
 EOF
   chmod +x "$FAKE_BIN/github-mcp-server"

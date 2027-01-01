@@ -101,7 +101,7 @@ python3 /path/to/create-agent-skill/scripts/isolation_trace.py \
   --host claude \
   --trace /coordinator/read-only-tools/raw.jsonl \
   --profile /path/to/create-agent-skill/references/read-only-target-profile.json \
-  --lane-id claude-opus-1m-xhigh \
+  --lane-id claude-opus-5-5-xhigh \
   --fixture-root /coordinator/harness/fixtures \
   --fixture-root-id fixtures-v1 \
   --pre-sha256 <fixture-tree-sha256> \

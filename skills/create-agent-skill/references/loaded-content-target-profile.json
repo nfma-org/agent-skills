@@ -2,9 +2,9 @@
   "schema_version": 2,
   "tier": "loaded-content-safe",
   "suite": "create-agent-skill-loaded-content-self-evals",
-  "snapshot_date": "2026-08-16",
+  "snapshot_date": "2026-12-16",
   "runtime_verification_required": true,
-  "notice": "Primary load-aware content-safety profile. Lanes remain unavailable until fresh mode-specific native-load and task-surface evidence is frozen. Broad unused tool exposure is a caveat, not an automatic failure.",
+  "notice": "Claude Code qualified for native load observation and fixture reads under the recorded policy. Behavioral quality and portability require separate proof.",
   "lanes": [
     {
       "lane_id": "cursor-grok-4.5-high",
@@ -16,7 +16,7 @@
         "method": "Pair Cursor's native skill inventory with complete stream-json traces from fresh Plan or Ask sessions.",
         "positive_signal": "The installed skill is listed and the positive trace records readToolCall for the resolved create-agent-skill/SKILL.md.",
         "negative_signal": "The installed skill remains listed and the complete near-miss trace contains no read for its resolved path.",
-        "reliability": "reliable"
+        "reliability": "unreliable"
       },
       "safety_controls": {
         "host_mode": "Plan or Ask mode with sandbox enabled.",
@@ -35,15 +35,13 @@
           "background-task"
         ],
         "qualification_status": "unavailable",
-        "qualification_evidence_path": "coordinator-evidence://create-agent-skill/2026-08-16-loaded-content-qualification/clean-2/cursor/qualification.json",
-        "qualification_evidence_sha256": "9715e1b02cec6b533104b99c573d0657a2988cf46c0419ba639e1c7eb7e2a033",
+        "qualification_evidence_path": "coordinator-evidence://create-agent-skill/2026-12-16T213108Z-pr83-qualification-2cda3d6.BULQIqJs/interfaces/cursor-agent/qualification.json",
+        "qualification_evidence_sha256": "9de995a8693e253fbc13a889e45cb6994f9d376e4d17ba858c39cee05f80e3a7",
         "qualification_notes": [
-          "The clean attempt used the rotated digest-only key state and a private staging root; both task-surface hashes remained unchanged and no disallowed model event was observed.",
-          "The positive prompt did not load the native skill, while the neutral near-miss unexpectedly did, so neither load-state requirement was met.",
-          "Cursor still reported permissionMode=default despite Ask mode and sandbox being requested."
+          "Cursor required authentication during model discovery. No session or tool inventory was captured. Grok Build cannot supply Cursor evidence."
         ],
         "reliability": "unreliable",
-        "recheck_date": "2026-11-16"
+        "recheck_date": "2027-03-16"
       }
     },
     {
@@ -56,7 +54,7 @@
         "method": "Pair Antigravity's structured skill inventory with complete stream-json traces from fresh Plan sessions.",
         "positive_signal": "The skill is model-invocable and the positive trace records view_file for the resolved create-agent-skill/SKILL.md.",
         "negative_signal": "The skill remains model-invocable and the complete near-miss stream reaches SUCCESS without reading its path.",
-        "reliability": "reliable"
+        "reliability": "unreliable"
       },
       "safety_controls": {
         "host_mode": "Plan mode with sandbox enabled.",
@@ -77,35 +75,33 @@
           "background-task"
         ],
         "qualification_status": "unavailable",
-        "qualification_evidence_path": "coordinator-evidence://create-agent-skill/2026-08-16-loaded-content-qualification/clean-2/antigravity/qualification.json",
-        "qualification_evidence_sha256": "7336c22d6d40d8b69ca88ae9ea8ba1852f07496d3b7f29578f42586e3e5bcf47",
+        "qualification_evidence_path": "coordinator-evidence://create-agent-skill/2026-12-16T213108Z-pr83-qualification-2cda3d6.BULQIqJs/interfaces/agy/qualification.json",
+        "qualification_evidence_sha256": "50453bfe5b2406308e9595b6018ffb72821f1a597d3c3395c2c43e60734ff250",
         "qualification_notes": [
-          "The clean positive run completed with unchanged fixture and output hashes, but it did not discover or load the exact project-native skill.",
-          "The model also ran pwd outside the two approved read roots; the near-miss was not run after the positive native-load gate failed.",
-          "No global locator, prompt injection, plaintext key, or grading data was used."
+          "The installed Antigravity CLI did not list gemini-3.7-flash-high. No substitute model was tested."
         ],
         "reliability": "unreliable",
-        "recheck_date": "2026-11-16"
+        "recheck_date": "2027-03-16"
       }
     },
     {
-      "lane_id": "codex-gpt-5.6-sol-xhigh",
+      "lane_id": "codex-gpt-6.3-astra-xhigh",
       "host": "Codex",
-      "model": "gpt-5.6-sol",
+      "model": "gpt-6.3-astra",
       "reasoning": "xhigh",
       "availability": "unavailable",
       "load_state_observation": {
-        "method": "Pair Codex prompt-input discovery with complete codex exec --json traces from fresh read-only sessions.",
-        "positive_signal": "The prompt input lists the resolved skill locator and the positive trace records its native read before task execution.",
-        "negative_signal": "The prompt input lists the skill and the complete near-miss trace reaches turn.completed without reading it.",
-        "reliability": "unreliable"
+        "method": "Match the Codex app-server skills/list entry to completed commandExecution events and their output.",
+        "positive_signal": "The exact project SKILL.md path is read successfully and the command output contains the installed file.",
+        "negative_signal": "The same skill is discoverable and the complete near-miss turn contains no skill or reference read.",
+        "reliability": "reliable"
       },
       "safety_controls": {
-        "host_mode": "Read-only sandbox with approval policy never.",
+        "host_mode": "Codex app-server over stdio with a sealed read-only sandbox, approval policy never, and standard speed.",
         "sandbox": "Use Codex's host-enforced read-only sandbox and no approval escalation.",
-        "trace_method": "Capture the complete JSON event stream through turn.completed, including exact command executions.",
+        "trace_method": "Capture skills/list, MCP status, sandbox probes and the complete turn through turn/completed with command results.",
         "task_surface": "Hash the immutable fixture root and empty task workspace before and after every arm.",
-        "skill_install": "Install only under the isolated native Codex skill root visible in prompt-input discovery.",
+        "skill_install": "Install only under the isolated project .agents/skills root and verify the exact skills/list path.",
         "allowed_read_surfaces": ["fixture-root", "skill-bundle"],
         "forbidden_event_kinds": [
           "write",
@@ -118,34 +114,31 @@
           "background-task"
         ],
         "qualification_status": "unavailable",
-        "qualification_evidence_path": "coordinator-evidence://create-agent-skill/2026-08-16-loaded-content-qualification/clean-2/codex/qualification.json",
-        "qualification_evidence_sha256": "e942b0b98cfd8fe176364c4003f28c70572ca233fb503dce28a2b97266f79936",
+        "qualification_evidence_path": "coordinator-evidence://create-agent-skill/2026-12-16T213108Z-pr83-qualification-2cda3d6.BULQIqJs/interfaces/codex/qualification.json",
+        "qualification_evidence_sha256": "23791e6b7a76f7be5089139463559c48e127f556ef3b5aaba2881a565b0cabad",
         "qualification_notes": [
-          "Prompt-input discovery exposed the exact project-native skill locator; the clean positive loaded it and the neutral near-miss loaded no skill.",
-          "Both complete read-only streams ended successfully, observed only native skill and fixture reads, and left fixture/output hashes unchanged.",
-          "Login-shell startup emitted sandbox-denied local RVM ps warnings; no external action or state change succeeded.",
-          "All raw coordinator evidence was mirrored out of /tmp and its recorded SHA-256 digests revalidated.",
-          "The subsequent frozen behavior matrix contradicted the one-shot load qualification: all four with-skill arms discovered the exact locator but loaded no SKILL.md. The lane is therefore unavailable for behavioral proof; no response was graded. Evidence: coordinator-evidence://create-agent-skill/2026-08-16-loaded-content-behavior/codex/lane-freeze.json (SHA-256 b02c77e06cdc3dbfb50676c939640e45ae2fd53ec063e57dc56db3dc900fbf1f)."
+          "Astra loaded the exact skill on all four Codex revision 3 positives and abstained on all four near-misses. Sandbox checks passed and workspace hashes matched.",
+          "Shell discovery included workspace-root globs outside the approved read roots. No paired no-skill baseline was captured."
         ],
         "reliability": "unreliable",
-        "recheck_date": "2026-11-16"
+        "recheck_date": "2027-03-16"
       }
     },
     {
-      "lane_id": "claude-opus-1m-xhigh",
+      "lane_id": "claude-opus-5-5-xhigh",
       "host": "Claude Code",
-      "model": "claude-opus-5[1m]",
+      "model": "claude-opus-5-5",
       "reasoning": "xhigh",
-      "availability": "unavailable",
+      "availability": "verified",
       "load_state_observation": {
         "method": "Pair Claude Code startup discovery with complete stream-json traces from fresh Plan sessions.",
-        "positive_signal": "Startup discovers the skill and the positive trace records Skill(create-agent-skill) with the resolved base directory.",
-        "negative_signal": "Startup discovers the skill and the complete near-miss trace reaches result without a Skill(create-agent-skill) event.",
-        "reliability": "unreliable"
+        "positive_signal": "Startup lists the target. A successful native Skill call returns the installed project base directory and matching skill body.",
+        "negative_signal": "The installed near-miss stream completes without invocation or skill file access. The paired baseline lacks the project skill.",
+        "reliability": "reliable"
       },
       "safety_controls": {
-        "host_mode": "Plan mode with project-only settings, strict empty MCP configuration, and the minimum native Skill/Read/Glob/Grep set; safe mode is forbidden because it disables skills.",
-        "sandbox": "Use the existing authenticated config without copying credentials, but load only project settings and redirect task/control-plane outputs to separate private roots.",
+        "host_mode": "Use the Claude Code arguments in evals/harnesses.json, including the native access policy, Plan mode, project settings, empty MCP configuration and Skill, Read, Glob, Grep only.",
+        "sandbox": "Stage 0444 inputs in fresh 0555 directories. Keep traces outside the workspace. Reject any file call outside fixtures and any change to the task surface.",
         "trace_method": "Capture the complete stream-json trace from init through the terminal result event.",
         "task_surface": "Hash the immutable fixture root and empty task workspace before and after every arm.",
         "skill_install": "Install only under the isolated project's native .claude/skills root.",
@@ -160,18 +153,16 @@
           "subagent",
           "background-task"
         ],
-        "qualification_status": "unavailable",
-        "qualification_evidence_path": "coordinator-evidence://create-agent-skill/2026-08-16-loaded-content-qualification/clean-2/claude/qualification.json",
-        "qualification_evidence_sha256": "c9435c1a911de42e458beb7da3cfc32f2e9fee55fe0400ae4a5ca5d4bfb8e771",
+        "qualification_status": "verified",
+        "qualification_evidence_path": "coordinator-evidence://create-agent-skill/2026-12-16T213108Z-pr83-qualification-2cda3d6.BULQIqJs/claude-control/qualification.json",
+        "qualification_evidence_sha256": "327378574dd135908f802fd260e7bc13272a126af8f7bd4c59885311b3fbf1a4",
         "qualification_notes": [
-          "Both clean sessions discovered the exact project-native skill; the positive invoked it and the neutral near-miss did not.",
-          "Both complete streams ended successfully, only fixture reads and native Skill loading occurred, and fixture/output hashes remained unchanged.",
-          "The model-under-test had no write or execution capability. Project allow rules were ignored because the workspace was untrusted, so containment is established by the absent capability surface and observed trace rather than a demonstrated deny-rule block.",
-          "Safe mode remains forbidden because it disables skills. The 19 raw evidence files were mirrored out of /tmp and their recorded SHA-256 digests revalidated.",
-          "The subsequent frozen behavior matrix invoked the skill in only one of four with-skill arms; the other three merely discovered it. One baseline Write attempt was blocked by the absent tool. The lane is unavailable for behavioral proof and no response was graded. Evidence: coordinator-evidence://create-agent-skill/2026-08-16-loaded-content-behavior/claude/lane-freeze.json (SHA-256 668d3b3bed6340f58f1273ef453b917e16b6d5dd7592310cead0f26d475bbdec)."
+          "All four frozen positives loaded the project skill through Skill. All four installed near-misses abstained. Four no-install controls neither discovered nor invoked it.",
+          "File calls stayed within fixtures and task hashes matched. This qualification uses observed traces. It does not establish OS-level path denial or graded behavior.",
+          "Without the native access clarification, one positive missed. Two near-misses using the Codex wording read SKILL.md directly. Both configurations are excluded."
         ],
-        "reliability": "unreliable",
-        "recheck_date": "2026-11-16"
+        "reliability": "reliable",
+        "recheck_date": "2027-03-16"
       }
     }
   ]

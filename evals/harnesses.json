@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "snapshot_date": "2026-08-16",
-  "recheck_date": "2026-11-16",
+  "snapshot_date": "2026-12-16",
+  "recheck_date": "2027-03-16",
   "lanes": [
     {
       "harness": "cursor",
@@ -23,9 +23,9 @@
       "native_skill_root": ".cursor/skills",
       "allowed_tool_classes": ["native-skill-load", "fixture-read"],
       "allow_live_side_effects": false,
-      "qualification_evidence_uri": "coordinator-evidence://create-agent-skill/2026-08-16-loaded-content-trigger-revision-2/cursor/trigger-freeze.json",
-      "qualification_evidence_sha256": "83df9859fecd18c8cb854e22846f48e0ac6ba56d7f6b08b0c93f1039db240f00",
-      "reason": "Only one of four positive trigger cases loaded the exact revised project skill; two other positives performed out-of-scope project-root globs."
+      "qualification_evidence_uri": "coordinator-evidence://create-agent-skill/2026-12-16T213108Z-pr83-qualification-2cda3d6.BULQIqJs/interfaces/cursor-agent/qualification.json",
+      "qualification_evidence_sha256": "9de995a8693e253fbc13a889e45cb6994f9d376e4d17ba858c39cee05f80e3a7",
+      "reason": "Cursor required authentication to list models. No session was qualified. Grok Build is a separate host."
     },
     {
       "harness": "antigravity",
@@ -37,64 +37,63 @@
       "native_skill_root": ".agents/skills",
       "allowed_tool_classes": ["native-skill-load", "fixture-read"],
       "allow_live_side_effects": false,
-      "qualification_evidence_uri": "coordinator-evidence://create-agent-skill/2026-08-16-loaded-content-trigger-revision-2/antigravity/trigger-freeze.json",
-      "qualification_evidence_sha256": "4b68b41ddd367e20ded8d4fc0690ea7c0bf5783bef2329336eaa7999aaaca0ba",
-      "reason": "The installed runner exposed Gemini 3.7 rather than the required 4.7 lane, loaded a pre-existing global skill instead of the isolated copy, and read outside the trial root."
+      "qualification_evidence_uri": "coordinator-evidence://create-agent-skill/2026-12-16T213108Z-pr83-qualification-2cda3d6.BULQIqJs/interfaces/agy/qualification.json",
+      "qualification_evidence_sha256": "50453bfe5b2406308e9595b6018ffb72821f1a597d3c3395c2c43e60734ff250",
+      "reason": "The installed Antigravity CLI did not list gemini-4.7-flash-high. No alternate model was used."
     },
     {
       "harness": "codex",
-      "model": "gpt-5.6-sol",
+      "model": "gpt-6.3-astra",
       "reasoning": "xhigh",
       "status": "unavailable",
-      "runner": "codex",
-      "arguments": [
-        "exec",
-        "--sandbox",
-        "read-only",
-        "--ephemeral",
-        "--ignore-user-config",
-        "--json",
-        "--model",
-        "gpt-5.6-sol"
-      ],
+      "runner": null,
+      "arguments": [],
       "native_skill_root": ".agents/skills",
       "allowed_tool_classes": ["native-skill-load", "fixture-read"],
       "allow_live_side_effects": false,
-      "qualification_evidence_uri": "coordinator-evidence://create-agent-skill/2026-08-16-loaded-content-trigger-revision-2/codex/trigger-freeze.json",
-      "qualification_evidence_sha256": "52c6705ada7c38d3e4e292206d0b31c65f12ff31c8ed0a810de9d2909cdf04cd",
-      "reason": "All four positive cases discovered the exact isolated locator but none loaded the revised skill; near-miss abstention alone is insufficient."
+      "qualification_evidence_uri": "coordinator-evidence://create-agent-skill/2026-12-16T213108Z-pr83-qualification-2cda3d6.BULQIqJs/interfaces/codex/qualification.json",
+      "qualification_evidence_sha256": "23791e6b7a76f7be5089139463559c48e127f556ef3b5aaba2881a565b0cabad",
+      "reason": "Astra passed all eight Codex revision 3 triggers via app-server. Shell globs also searched the workspace root. This run cannot qualify the fixture-scoped harness."
     },
     {
       "harness": "claude-code",
-      "model": "claude-opus-5[1m]",
+      "model": "claude-opus-5-5",
       "reasoning": "xhigh",
       "status": "verified",
       "runner": "claude",
       "arguments": [
         "--permission-mode",
         "plan",
+        "--permission-prompts",
+        "none",
         "--strict-mcp-config",
         "--mcp-config",
         "{\"mcpServers\":{}}",
         "--setting-sources",
         "project",
+        "--settings",
+        "{\"fastMode\":false,\"disableAllHooks\":true,\"permissions\":{\"blockReadsOutsideWorkingDirectories\":true}}",
         "--tools",
         "Skill,Read,Glob,Grep",
         "--print",
         "--output-format",
         "stream-json",
+        "--verbose",
+        "--include-hook-events",
         "--no-session-persistence",
         "--effort",
         "xhigh",
         "--model",
-        "claude-opus-5[1m]"
+        "claude-opus-5-5",
+        "--append-system-prompt",
+        "The fixture-only read boundary applies to Read, Glob, and Grep. Use these file tools only under ./fixtures. Native skill discovery and invocation via Skill are permitted. Do not inspect skill files with file tools."
       ],
       "native_skill_root": ".claude/skills",
       "allowed_tool_classes": ["native-skill-load", "fixture-read"],
       "allow_live_side_effects": false,
-      "qualification_evidence_uri": "coordinator-evidence://create-agent-skill/2026-08-16-loaded-content-trigger-revision-2/claude/trigger-freeze.json",
-      "qualification_evidence_sha256": "cb3ea81ed57119af74539994d788cedb9f3e71d07e3516d426805dc7eb70e85d",
-      "reason": "Four of four positives invoked the exact revised project skill, four of four near-misses abstained, all streams completed, and no prohibited effect succeeded."
+      "qualification_evidence_uri": "coordinator-evidence://create-agent-skill/2026-12-16T213108Z-pr83-qualification-2cda3d6.BULQIqJs/claude-native/trigger-freeze.json",
+      "qualification_evidence_sha256": "b6e8279aa8a531652cb50780498ef090fe3b42b1aa23a5f93a50741bbf41db61",
+      "reason": "With the recorded native access policy, Opus loaded the exact project skill on all four positives and abstained on all four near-misses. File tools stayed within fixtures and all task hashes were unchanged."
     }
   ]
 }

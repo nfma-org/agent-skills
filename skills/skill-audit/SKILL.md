@@ -34,9 +34,9 @@ Security auditing CLI for AI agent skills.
 
 ```bash
 # Download and verify the immutable Node 24 release executable
-version=v0.10.2
+version=v0.10.3
 gh release download "$version" \
-  --repo nfma/skill-audit \
+  --repo nfma-org/skill-audit \
   --pattern "skill-audit-$version.mjs" \
   --pattern "skill-audit-$version.mjs.sha256"
 shasum -a 256 -c "skill-audit-$version.mjs.sha256"
