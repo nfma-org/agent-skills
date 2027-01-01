@@ -18,13 +18,6 @@
       "suite": "evals/coding-preferences/suite.json"
     },
     {
-      "name": "discord-agent-coordination",
-      "source": "first-party",
-      "risk": "high",
-      "status": "draft",
-      "suite": "evals/discord-agent-coordination/suite.json"
-    },
-    {
       "name": "create-agent-skill",
       "source": "first-party",
       "risk": "high",
@@ -191,13 +184,6 @@
       "risk": "high",
       "status": "draft",
       "suite": "evals/skillguard/suite.json"
-    },
-    {
-      "name": "sync-traycer-notion",
-      "source": "first-party",
-      "risk": "high",
-      "status": "draft",
-      "suite": "evals/sync-traycer-notion/suite.json"
     },
     {
       "name": "test-rust",

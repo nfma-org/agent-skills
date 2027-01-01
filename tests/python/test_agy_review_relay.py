@@ -20,7 +20,7 @@ CONFIGURATION_EXIT = 64
 PROTOCOL_EXIT = 65
 INVOCATION_EXIT = 69
 MAX_PROMPT_FILE_BYTES = 16 * 1024
-TEST_SENTINEL = "TRAYCER_PROMPT_SENTINEL_abcdefghijklmnopqrstuvwxyzABCDEF"
+TEST_SENTINEL = "REVIEW_PROMPT_SENTINEL_abcdefghijklmnopqrstuvwxyzABCDEF"
 
 
 def filesystem_is_case_insensitive() -> bool:
@@ -227,7 +227,7 @@ class AgyReviewRelayTests(unittest.TestCase):
             self.assertNotIn("--effort", fake_args)
             prompt_sentinel, separator, prompt_body = prompt_text.partition("\n")
             self.assertEqual(separator, "\n")
-            self.assertTrue(prompt_sentinel.startswith("TRAYCER_PROMPT_SENTINEL_"))
+            self.assertEqual(prompt_sentinel, TEST_SENTINEL)
             self.assertEqual(prompt_body, prompt)
             self.assertTrue(prompt_path.exists())
             self.assertFalse(marker.exists())
