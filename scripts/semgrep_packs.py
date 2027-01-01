@@ -7,8 +7,10 @@ import hashlib
 import json
 import os
 import stat
+import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 from typing import Any
 
@@ -25,6 +27,8 @@ LICENSE = "Semgrep Rules License v1.0"
 LICENSE_URL = "https://semgrep.dev/legal/rules-license/"
 SEMGREP_VERSION = "1.173.0"
 MAX_PACK_BYTES = 8 * 1024 * 1024
+RULES_HEADER = b"rules:\n"
+DOWNLOAD_ATTEMPTS = 3
 PACK_SPECS = {
     "p/default": {
         "url": "https://semgrep.dev/c/p/default",
@@ -160,7 +164,7 @@ def _parse_rule_blocks(pack_id: str, content: bytes) -> list[tuple[bytes, bytes]
 
 
 def _validate_pack_content(pack_id: str, content: bytes) -> tuple[str, int, int]:
-    if not content.startswith(b"rules:\n"):
+    if not content.startswith(RULES_HEADER):
         raise PackError(f"Semgrep pack {pack_id} is not a rules YAML document")
     if len(content) > MAX_PACK_BYTES:
         raise PackError(f"Semgrep pack {pack_id} exceeds {MAX_PACK_BYTES} bytes")
@@ -173,6 +177,67 @@ def _validate_pack_content(pack_id: str, content: bytes) -> tuple[str, int, int]
         block for _, block in sorted(blocks, key=lambda item: item[0])
     )
     return hashlib.sha256(canonical).hexdigest(), len(content), len(blocks)
+
+
+def _download_pack(pack_id: str, path: Path) -> None:
+    url = PACK_SPECS[pack_id]["url"]
+    for attempt in range(1, DOWNLOAD_ATTEMPTS + 1):
+        result = subprocess.run(
+            [
+                "curl", "--disable", "--fail", "--silent", "--show-error",
+                "--proto", "=https", "--tlsv1.2", "--max-time", "60",
+                "--max-filesize", str(MAX_PACK_BYTES), "--output", str(path),
+                "--write-out", "%{http_code}", url,
+            ],
+            stdout=subprocess.PIPE,
+            text=True,
+            check=False,
+        )
+        status = result.stdout
+        if result.returncode == 0 and status == "200":
+            # The Registry sometimes serves an error page with HTTP 200.
+            with path.open("rb") as stream:
+                if stream.read(len(RULES_HEADER)) == RULES_HEADER:
+                    return
+            reason = "not a rules YAML document"
+        else:
+            reason = f"curl {result.returncode}, HTTP {status}"
+            # Retry transport interruptions, not TLS, size or local I/O failures.
+            transient = result.returncode in {6, 7, 18, 28, 52, 55, 56, 92} or (
+                result.returncode == 22 and status in {"408", "429", "500", "502", "503", "504"}
+            )
+            if not transient:
+                raise PackError(f"could not download {pack_id}: {reason}")
+        if attempt == DOWNLOAD_ATTEMPTS:
+            raise PackError(f"could not download {pack_id} after {attempt} attempts: {reason}")
+        delay = 2 ** attempt
+        print(f"Semgrep {pack_id}: {reason}; retrying in {delay}s", file=sys.stderr)
+        time.sleep(delay)
+
+
+def _download_directory(argument: Path) -> Path:
+    allowed = [Path(".semgrep/rules")]
+    runner_temp = os.environ.get("RUNNER_TEMP")
+    if runner_temp:
+        allowed.append(Path(runner_temp) / "semgrep-rules")
+    for directory in allowed:
+        if argument == directory:
+            if directory.parent.is_symlink() or directory.is_symlink():
+                raise PackError("Semgrep download directory must not be a symlink")
+            return directory
+    raise PackError("--output-dir must be .semgrep/rules or $RUNNER_TEMP/semgrep-rules")
+
+
+def _download_packs(directory: Path) -> None:
+    try:
+        directory.mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=directory) as staging:
+            for pack_id, spec in PACK_SPECS.items():
+                _download_pack(pack_id, Path(staging) / spec["file"])
+            for spec in PACK_SPECS.values():
+                (Path(staging) / spec["file"]).replace(directory / spec["file"])
+    except OSError as error:
+        raise PackError(f"could not download Semgrep packs: {error}") from error
 
 
 def _read_pack(path: Path) -> bytes:
@@ -279,6 +344,8 @@ def _manifest_path(argument: Path) -> Path:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Verify hash-pinned Semgrep rule packs")
     subparsers = parser.add_subparsers(dest="command", required=True)
+    download = subparsers.add_parser("download", help="fetch allowlisted Registry packs")
+    download.add_argument("--output-dir", type=Path, required=True)
     verify = subparsers.add_parser("verify", help="verify downloaded packs")
     verify.add_argument("--manifest", type=Path, required=True)
     verify.add_argument("--input-dir", type=Path, required=True)
@@ -288,6 +355,9 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     try:
+        if args.command == "download":
+            _download_packs(_download_directory(args.output_dir))
+            return 0
         manifest_path = _manifest_path(args.manifest)
         manifest = _load_json(manifest_path)
         if args.command == "verify":

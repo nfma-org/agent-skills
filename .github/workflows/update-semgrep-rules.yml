@@ -36,15 +36,7 @@ jobs:
         shell: bash
         run: |
           rules="$RUNNER_TEMP/semgrep-rules"
-          mkdir -p "$rules"
-          curl --fail --silent --show-error --proto '=https' --tlsv1.2 \
-            --max-time 60 --max-filesize 8388608 \
-            --output "$rules/default.yml" \
-            https://semgrep.dev/c/p/default
-          curl --fail --silent --show-error --proto '=https' --tlsv1.2 \
-            --max-time 60 --max-filesize 8388608 \
-            --output "$rules/security-audit.yml" \
-            https://semgrep.dev/c/p/security-audit
+          python3 scripts/semgrep_packs.py download --output-dir "$rules"
 
       - name: Refresh current rule-pack metadata
         shell: bash
