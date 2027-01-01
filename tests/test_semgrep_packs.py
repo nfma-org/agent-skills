@@ -82,6 +82,23 @@ class SemgrepPackTests(TestCase):
             PACKS._download_packs(directory)
         return requested
 
+    def test_download_rejects_unrelated_or_symlinked_destinations(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            outside = root / "unrelated"
+            outside.mkdir()
+            destination = root / "semgrep-rules"
+            destination.symlink_to(outside, target_is_directory=True)
+            with mock.patch.dict(PACKS.os.environ, {"RUNNER_TEMP": tmp}), mock.patch.object(
+                PACKS.subprocess, "run"
+            ) as curl:
+                for path in (outside, root / ".." / "semgrep-rules", destination):
+                    with self.subTest(path=path), redirect_stderr(io.StringIO()):
+                        result = PACKS.main(["download", "--output-dir", str(path)])
+                        self.assertEqual(result, 1)
+                curl.assert_not_called()
+            self.assertEqual(list(outside.iterdir()), [])
+
     def test_only_the_failed_pack_is_retried_before_verification(self) -> None:
         default, audit = CONTENTS
         for code, status in ((0, "200"), (22, "429"), (22, "503"), (28, "000")):
@@ -118,8 +135,9 @@ class SemgrepPackTests(TestCase):
                 (0, "200", b"rules:\n- id: changed\n"),
                 (0, "200", CONTENTS["https://semgrep.dev/c/p/security-audit"]),
             )
+            expected = manifest()
             with self.assertRaisesRegex(PACKS.PackError, "integrity differs"):
-                PACKS.verify_packs(manifest(), directory)
+                PACKS.verify_packs(expected, directory)
 
     def test_verifies_only_integrity_matched_regular_files(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

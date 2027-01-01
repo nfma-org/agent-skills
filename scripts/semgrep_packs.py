@@ -215,9 +215,22 @@ def _download_pack(pack_id: str, path: Path) -> None:
         time.sleep(delay)
 
 
+def _download_directory(argument: Path) -> Path:
+    allowed = [Path(".semgrep/rules")]
+    runner_temp = os.environ.get("RUNNER_TEMP")
+    if runner_temp:
+        allowed.append(Path(runner_temp) / "semgrep-rules")
+    for directory in allowed:
+        if argument == directory:
+            if directory.parent.is_symlink() or directory.is_symlink():
+                raise PackError("Semgrep download directory must not be a symlink")
+            return directory
+    raise PackError("--output-dir must be .semgrep/rules or $RUNNER_TEMP/semgrep-rules")
+
+
 def _download_packs(directory: Path) -> None:
     try:
-        directory.mkdir(parents=True, exist_ok=True)
+        directory.mkdir(exist_ok=True)
         with tempfile.TemporaryDirectory(dir=directory) as staging:
             for pack_id, spec in PACK_SPECS.items():
                 _download_pack(pack_id, Path(staging) / spec["file"])
@@ -343,7 +356,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         if args.command == "download":
-            _download_packs(args.output_dir)
+            _download_packs(_download_directory(args.output_dir))
             return 0
         manifest_path = _manifest_path(args.manifest)
         manifest = _load_json(manifest_path)
