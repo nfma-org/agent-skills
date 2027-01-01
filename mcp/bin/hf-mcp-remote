@@ -2,13 +2,6 @@
 
 set -euo pipefail
 
-account_name=${USER:-$(/usr/bin/id -un)}
-HF_MCP_TOKEN="$(/usr/bin/security find-generic-password -s HF_TOKEN -a "$account_name" -w 2>/dev/null)" || {
-  echo "hf-mcp-remote: Keychain item HF_TOKEN is missing for $account_name" >&2
-  exit 1
-}
-export HF_MCP_TOKEN
-
 launcher_root=${HOME:?HOME is unavailable}/.local/bin
 npx_launcher="$launcher_root/npx"
 filter="$launcher_root/hf-mcp-filter.js"
@@ -17,6 +10,21 @@ if [ ! -x "$npx_launcher" ] || [ ! -r "$filter" ]; then
   echo "hf-mcp-remote: tracked MCP launchers are unavailable" >&2
   exit 127
 fi
+
+reference=${HF_MCP_OP_REFERENCE:-}
+reference_file=$HOME/.config/hf-mcp-remote/op-reference
+if [[ -z "$reference" && -r "$reference_file" ]]; then
+  reference=$(<"$reference_file")
+fi
+reference=${reference:-'op://Private/hugging face/user access token'}
+
+set +x
+if ! HF_MCP_TOKEN=$(PATH="$PATH:/opt/homebrew/bin:/usr/local/bin" op read --no-newline "$reference" 2>/dev/null) \
+  || [[ -z "$HF_MCP_TOKEN" ]]; then
+  echo "hf-mcp-remote: cannot read $reference from 1Password" >&2
+  exit 1
+fi
+export HF_MCP_TOKEN
 
 log_file="$HOME/Library/Logs/hf-mcp-remote.log"
 
@@ -28,4 +36,4 @@ if [ "${HF_MCP_LOG_STDERR:-1}" = 0 ]; then
   start_bridge
 fi
 
-start_bridge 2> >(grep -v --line-buffered 'Authorization' >> "$log_file")
+start_bridge 2> >(grep -v --line-buffered 'Authorization' >>"$log_file")

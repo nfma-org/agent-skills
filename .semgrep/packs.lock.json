@@ -8,8 +8,8 @@
       "id": "p/default",
       "url": "https://semgrep.dev/c/p/default",
       "file": "default.yml",
-      "canonicalSha256": "aacff98b91cd93e0558c2ea7e81e51f7fe94c4134ad7aa537580aa3bc2b46502",
-      "bytes": 2521194,
+      "canonicalSha256": "75d27d452b2ce984a99240547870eb7e4fb7deae7fac8a4544b4cf8af391af7d",
+      "bytes": 2521211,
       "rules": 1073
     },
     {

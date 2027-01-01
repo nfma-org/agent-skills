@@ -71,6 +71,8 @@ setup_installer_test() {
   unset MCP_TEST_NODE_VERSION
   unset MCP_TEST_OP_FAILURE
   unset GITHUB_MCP_OP_REFERENCE
+  unset HF_MCP_OP_REFERENCE
+  unset MCP_TEST_HF_REFERENCE
   unset MCP_TEST_SECURITY_FAILURE
   unset MCP_TEST_TRAYCER_FAILURE
   unset MCP_TEST_UNAME
@@ -111,9 +113,6 @@ write_security_mock() {
 #!/bin/sh
 set -eu
 case " $* " in
-  *' -s HF_TOKEN '*)
-    [ "${MCP_TEST_SECURITY_FAILURE:-}" != hf ] || exit 1
-    ;;
   *' -s DISCORD_MCP_TOKEN '*)
     [ "${MCP_TEST_SECURITY_FAILURE:-}" != discord ] || exit 1
     ;;
@@ -131,9 +130,15 @@ write_op_mock() {
 #!/bin/sh
 set -eu
 [ "$#" -eq 3 ] && [ "$1 $2" = 'read --no-newline' ] || exit 64
-[ "$3" = "${MCP_TEST_OP_EXPECTED_REFERENCE:-op://Private/GITHUB_MCP_PAT/credential}" ] || exit 1
-[ "${MCP_TEST_OP_FAILURE:-0}" != 1 ] || exit 1
-printf '%s' test-credential
+if [ "$3" = "${MCP_TEST_HF_REFERENCE:-op://Private/hugging face/user access token}" ]; then
+  [ "${MCP_TEST_OP_FAILURE:-}" != hf ] || exit 1
+  [ "${MCP_TEST_OP_FAILURE:-}" != empty-hf ] || exit 0
+  printf '%s' test-hf-credential
+else
+  [ "$3" = "${MCP_TEST_OP_EXPECTED_REFERENCE:-op://Private/GITHUB_MCP_PAT/credential}" ] || exit 1
+  [ "${MCP_TEST_OP_FAILURE:-0}" != 1 ] || exit 1
+  printf '%s' test-credential
+fi
 EOF
   chmod +x "$FAKE_BIN/op"
   return 0
