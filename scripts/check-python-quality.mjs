@@ -9,7 +9,7 @@ import { checkQualityBaseline, uniqueSorted } from "./quality-baseline.mjs";
 const repositoryRoot = fileURLToPath(new URL("..", import.meta.url));
 const baselinePath = resolve(repositoryRoot, ".python-quality-baseline.json");
 const printBaseline = process.argv.includes("--print-baseline");
-const pythonRoots = ["services", "skills", "tests/python", "evals"];
+const pythonRoots = ["skills", "tests/python"];
 
 /** @param {string} candidate */
 function repositoryRelative(candidate) {

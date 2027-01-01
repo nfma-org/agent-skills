@@ -1,7 +1,7 @@
 ---
 name: orchestrate-risk-scaled-review
 description: Lead a risk-scaled, multi-agent review of code changes or implementation artifacts. Use when Claude is the review lead and must choose an economical adversarial reviewer panel, arbitrate evidence with the artifact author, run iterative review-and-fix rounds, and prepare the result for human review.
-compatibility: Requires Traycer artifact and child-agent access, Python 3, and the Antigravity `agy` CLI for that review arm; Cursor reviews require an available configured Cursor harness. Paid or authenticated reviewer calls require network access and valid provider credentials.
+compatibility: Requires access to the review scope and independent reviewer sessions. Cursor reviews require a configured Cursor session; Antigravity reviews require a Codex relay, Python 3, and the `agy` CLI. Approved fixes require a separate Codex implementer. Paid or authenticated reviewer calls require network access and valid provider credentials.
 context:
   reads:
     - review_scope
@@ -29,7 +29,7 @@ The frontmatter's `confirmation: on-risk` governs confirmation for risky shell o
 
 ## 1. Assess risk before selecting reviewers
 
-Inspect the complete change, its surrounding code, relevant Traycer artifacts, and available tests. Estimate:
+Inspect the complete change, its surrounding code, the supplied requirements and acceptance criteria, and available tests. Estimate:
 
 - impact: user harm, data loss, security, money, availability, or irreversible side effects;
 - blast radius: callers, shared contracts, persisted data, deployments, and external systems;
@@ -52,7 +52,7 @@ There is no reviewer cap. Add a reviewer only when another independent pass or l
 
 Adversarial reviewers come from two arms:
 
-- Cursor: a direct Traycer child using harness `cursor`, model `grok-4.5`, and reasoning `high`;
+- Cursor: an independent Cursor session using model `grok-4.5` and reasoning `high`;
 - Antigravity: model `gemini-3.7-flash-high` reached through the transport-only Codex relay below.
 
 Let N be the adversarial reviewer count chosen in §1. Build the panel so both arms appear as evenly as N allows:
@@ -68,24 +68,24 @@ Obtain the odd-slot draw and the permutation from a randomness source outside th
 
 Rebuild the panel for every round: recompute the base, redraw the odd slot when N is odd, and generate a fresh permutation. Do not carry a previous round's assignment forward, and do not select based on preference or an expected conclusion.
 
-The relay transports an Antigravity review and does not count as a reviewer. If a selected arm is unavailable under the failure policy in §3—or a direct Cursor child cannot start or authenticate—use the other arm and record the fallback; do not silently substitute a third model. A fallback may leave the realized panel imbalanced, and an arm unavailable for a whole round collapses it to a single model: record that the round lost model diversity and keep N unchanged, since distinct lenses retain value on one model.
+The relay transports an Antigravity review and does not count as a reviewer. If a selected arm is unavailable under the failure policy in §3—or a Cursor session cannot start or authenticate—use the other arm and record the fallback; do not silently substitute a third model. A fallback may leave the realized panel imbalanced, and an arm unavailable for a whole round collapses it to a single model: record that the round lost model diversity and keep N unchanged, since distinct lenses retain value on one model.
 
 Run independent reviewers concurrently when practical. Platform concurrency limits may require waves but must not change the chosen panel.
 
 ## 3. Relay Antigravity through Codex
 
-Create a relay child using harness `codex`, model `gpt-5.6-terra`, and reasoning `low`. This is an explicit exception to the normal Codex implementation rule: do not invoke `$traycer-implement`. The relay must not review, summarize, arbitrate, approve, or interpret content.
+Start a dedicated Codex session using model `gpt-5.6-terra` and reasoning `low` for transport only. Keep it separate from the implementer. The relay must not review, summarize, arbitrate, approve, interpret content, or apply fixes.
 
 The relay may only:
 
 - exchange messages with the Claude lead;
 - invoke `scripts/agy_review_relay.py`;
 - read exactly the durable per-slot prompt file whose absolute path Claude names in the handoff;
-- create exactly one new review artifact at the path named by Claude. After the required artifact frontmatter, its body must be only the UTF-8 `result.response` value from agy's `result` event, including its verified sentinel line and excluding all NDJSON wrappers and the `relay_metadata` line.
+- save a verified response to exactly one new file at the path named by Claude outside the read-only set and prompt directory. Write only the UTF-8 `result.response` value from agy's `result` event, including its verified sentinel line and excluding all NDJSON wrappers and the `relay_metadata` line.
 
 Permit no other project or workspace read or write beyond the explicit review scope. Antigravity may maintain only its CLI-managed conversation, cache, or log state outside the workspace. Neither the relay nor Antigravity may modify an existing artifact or workspace file.
 
-Claude creates one dedicated directory per reviewer slot and round at an absolute path outside the read-only set. The directory must contain exactly one entry: that slot's durable, regular prompt file. Do not put an `index.md`, `.DS_Store`, another slot's prompt, or any other sibling in it. This is a supporting review file, not a Traycer `index.md`: its first line must be a sentinel matching `TRAYCER_PROMPT_SENTINEL_[A-Za-z0-9_-]{32}`, generated with a randomness source outside the model's token generation. The remaining content must be a compact, task-specific brief made mostly of handles: explicit paths, an intended-behavior artifact, the review lens, risk probes, validation commands, and an absolute handle to `references/antigravity-review-contract.md`.
+Claude creates one dedicated directory per reviewer slot and round at an absolute path outside the read-only set. The directory must contain exactly one entry: that slot's durable, regular prompt file. Do not put `.DS_Store`, another slot's prompt, or any other sibling in it. The prompt's first line must be a sentinel matching `REVIEW_PROMPT_SENTINEL_[A-Za-z0-9_-]{32}`, generated with a randomness source outside the model's token generation. The remaining content must be a compact, task-specific brief made mostly of handles: explicit paths, intended behavior and acceptance criteria, the review lens, risk probes, validation commands, and an absolute handle to `references/antigravity-review-contract.md`.
 
 Before dispatch, verify the shared contract is a readable regular file, then remove write bits from the completed prompt file as operational hygiene. Claude owns the prompt path and dedicated directory exclusively until agy exits: do not rewrite, replace, rename, delete, or add a sibling during the call. Non-writable mode reduces accidental edits but is not a security boundary. Record both the prompt file and dedicated directory in the review ledger.
 
@@ -134,14 +134,14 @@ Scope one Antigravity conversation to one reviewer slot in one round. Reuse its 
 Give every reviewer enough primary context to inspect the work without leaking another reviewer's conclusions. Include:
 
 - handles to the exact artifact, diff, commit, or file scope; never inline a diff, source file, or log in an Antigravity prompt file;
-- handles to the intended behavior and relevant planning artifacts;
+- handles to the intended behavior, acceptance criteria, and relevant planning documents;
 - the risk hypotheses and a distinct lens when specialization adds value;
 - commands or evidence sources that can validate claims;
-- the read-only set as explicit paths, covering every Traycer artifact and file in `review_scope` or `changed_files`.
+- the read-only set as explicit paths, covering every artifact and file in `review_scope` or `changed_files`.
 
 Frame risk hypotheses as probe directions, not conclusions: any or all may prove false, and an empty findings list is an acceptable result.
 
-Tell Cursor reviewers to use `$traycer-review` and create their own review artifact. Antigravity does not receive Traycer-managed skills, so point every Antigravity prompt file to the absolute path of `references/antigravity-review-contract.md`; keep only task-specific scope, intent, lens, probes, and commands in the per-slot file.
+Give each Cursor reviewer the instructions below directly. Require an independent, read-only review against the supplied acceptance criteria and a report returned to the lead with findings and questions separated. Point every Antigravity prompt file to the absolute path of `references/antigravity-review-contract.md`; keep only task-specific scope, intent, lens, probes, and commands in the per-slot file.
 
 Ensure every reviewer receives this posture; for Antigravity, the shared contract reference supplies it:
 
@@ -153,7 +153,7 @@ Tell Antigravity that command execution may be unavailable under plan/sandbox mo
 
 ## 5. Enforce Claude's write barrier
 
-Treat every explicit path in the handoff's read-only set as immutable throughout review and discussion. This includes each Traycer artifact under review and every scoped code or configuration file. The artifact author, reviewers, and implementers may create separate review artifacts, ledgers, change descriptions, or proposed patches delivered as text outside that set. A proposed patch is content only, never an edit applied in place before the Claude lead approves it.
+Treat every explicit path in the handoff's read-only set as immutable throughout review and discussion. This includes each artifact under review and every scoped code or configuration file. The artifact author, reviewers, and implementers may create separate review artifacts, ledgers, change descriptions, or proposed patches delivered as text outside that set. A proposed patch is content only, never an edit applied in place before the Claude lead approves it.
 
 Require Claude's explicit written approval to identify the accepted finding IDs and the exact write-back scope. Do not infer approval from consensus, silence, a finding's status, or an earlier round. Nothing may be written merely because the author and reviewers agree.
 
@@ -176,7 +176,7 @@ Before approving fixes, independently verify every accepted finding. Reject or d
 
 ## 7. Apply fixes and run a full new round
 
-After reconciling a round, issue explicit written approval for the exact accepted fix set. Only then hand it to a Codex agent using `$traycer-implement`. Require Codex to confirm that its write-back stays within the approval, perform focused verification, and produce an implementation report.
+After reconciling a round, issue explicit written approval for the exact accepted fix set. Only then give the Codex implementer the approved finding IDs, permitted paths, required changes, and acceptance criteria directly. Require Codex to confirm that its write-back stays within the approval, apply only those fixes, perform focused verification, and report the changes, commands, results, and any unmet criteria.
 
 Review the resulting artifact or codebase in full, not only the patched lines. Reassess risk, choose a new panel, make fresh random reviewer assignments, and generate new prompts. A round may uncover regressions, incomplete fixes, or previously missed issues.
 

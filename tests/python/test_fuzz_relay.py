@@ -11,7 +11,7 @@ from hypothesis import strategies as st
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 RELAY = REPOSITORY_ROOT / "skills/orchestrate-risk-scaled-review/scripts/agy_review_relay.py"
-SENTINEL = "TRAYCER_PROMPT_SENTINEL_abcdefghijklmnopqrstuvwxyzABCDEF"
+SENTINEL = "REVIEW_PROMPT_SENTINEL_abcdefghijklmnopqrstuvwxyzABCDEF"
 
 
 def load_relay_module() -> ModuleType:
