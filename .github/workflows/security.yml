@@ -51,7 +51,6 @@ jobs:
             "$probe_root/allowed/evals/create-agent-skill-loaded-content" \
             "$probe_root/allowed/evals/create-agent-skill-read-only" \
             "$probe_root/allowed/evals/create-agent-skill-zero-tools" \
-            "$probe_root/allowed/evals/sync-traycer-notion-trigger" \
             "$probe_root/allowed/evals/test-rust-loaded-content" \
             "$probe_root/allowed/evals/write-production-rust" \
             "$probe_root/rejected" \
@@ -77,12 +76,6 @@ jobs:
 
           printf '  "skills/huggingface-tool-builder/references/hf_model_papers_auth.sh:%s"\n' \
             "$checksum" > "$probe_root/allowed/.shell-quality-baseline.json"
-          printf '  "key_sha256": "%s"\n' \
-            "$checksum" > \
-            "$probe_root/allowed/evals/sync-traycer-notion-trigger/key-manifest.json"
-          printf '  "key_manifest_sha256": "%s",\n  "key_sha256": "%s"\n' \
-            "$checksum" "$checksum" > \
-            "$probe_root/allowed/evals/sync-traycer-notion-trigger/proof-report.json"
           printf '  "key_sha256": "%s"\n' \
             "$checksum" > \
             "$probe_root/allowed/evals/test-rust-loaded-content/key-manifest.json"
@@ -117,8 +110,6 @@ jobs:
             evals/create-agent-skill-loaded-content/key-manifest.json \
             evals/create-agent-skill-read-only/key-manifest.json \
             evals/create-agent-skill-zero-tools/key-manifest.json \
-            evals/sync-traycer-notion-trigger/key-manifest.json \
-            evals/sync-traycer-notion-trigger/proof-report.json \
             evals/test-rust-loaded-content/key-manifest.json \
             evals/write-production-rust/semantic-key-manifest.json \
             evals/write-production-rust/proof-report.json
