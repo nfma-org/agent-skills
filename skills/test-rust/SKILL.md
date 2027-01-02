@@ -10,6 +10,23 @@ Build the smallest defensible test portfolio for the repository's material
 risks. Preserve test-pyramid economics without calling crate-level integration
 targets unit tests.
 
+For a program built with `hexagonal-architecture`, its `R10` levels are the
+mandatory baseline, not candidates for risk selection. With one crate per
+layer, map them to Cargo test targets as follows:
+
+| `R10` level          | Where                                               | What                                                                                                  |
+| -------------------- | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Unit                 | `tests/` of the domain, service, and adapter crates | every domain type, DTO, conversion, and service, each in isolation; services use fakes of their ports |
+| Inbound integration  | `tests/` of each inbound adapter crate              | a real protocol client against the adapter, wired to a fake service                                   |
+| Outbound integration | `tests/` of each outbound adapter crate             | the real downstream                                                                                   |
+| Outbound resilience  | `tests/` of each outbound adapter crate             | a local stand-in producing rate limits, server errors, slow responses, and dropped connections        |
+| End to end           | `tests/` of the binary crate                        | the happy path of every operation, fully wired                                                        |
+
+These struct-level tests are unit tests even though Cargo builds them as
+integration targets. Fakes come from the shared fakes crate. Prefer properties
+over examples and run mutation testing on domain, DTO, and service code. Risk
+selection adds techniques on top of this baseline; it never removes a level.
+
 ## 1. Enforce the tests-only boundary
 
 Read [the tests-only boundary](references/tests-only-boundary.md) and
@@ -214,6 +231,11 @@ completely before authoring or running a proof.
   and manifest wiring already exists.
 - Use Kani integration harnesses under `tests/` only when Kani is installed and
   the property is bounded and reachable through the public API.
+- For an overflow exception, prove the affected arithmetic with checks on.
+  Include extrema and intermediate results; show assumptions follow from
+  enforced input bounds. Report uncovered paths, target widths and features
+  to `rust-project-setup`. Examples and property tests alone cannot justify
+  disabling checks.
 - Use Lean for stable pure business logic with inductive, recursive, algebraic,
   or unbounded invariants. Require a checked named theorem; never accept
   `sorry`, `admit`, new axioms, or unchecked native/code-generation shortcuts.
@@ -255,7 +277,8 @@ Report:
 - test files and authored formal assets changed below `tests/`;
 - commands, seeds, scratch locations, durations, and outcomes;
 - mutation classifications and unexplained survivors; and
-- unapplied production, dependency, manifest, config, or CI prerequisites.
+- unapplied production, dependency, manifest, config, or CI prerequisites,
+  handing dependency, manifest, config, and CI work to `rust-project-setup`.
 
 For an audit or design response, do not omit applicable capability exclusions,
 source-controlled PBT seed/persistence details, mutation scope/score rules, or

@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "skill_name": "rust-project-setup",
+  "status": "pending",
+  "suite_canonical_sha256": "6607796a2a751cacefdb021c21d6e6b6ba504a88e62f9b15496de90950107333",
+  "harness_profile_canonical_sha256": "f3441cdd55da2a9cd641d12f4006a355b47d9f5dad5d10d406abd99221481a39",
+  "aggregate_report_sha256": "PENDING-COORDINATOR-SEAL",
+  "evaluated_at": null,
+  "expires_at": null,
+  "harnesses": [
+    {
+      "harness": "cursor",
+      "status": "pending",
+      "evidence_sha256": "PENDING-COORDINATOR-SEAL",
+      "reason": null
+    },
+    {
+      "harness": "antigravity",
+      "status": "pending",
+      "evidence_sha256": "PENDING-COORDINATOR-SEAL",
+      "reason": null
+    },
+    {
+      "harness": "codex",
+      "status": "pending",
+      "evidence_sha256": "PENDING-COORDINATOR-SEAL",
+      "reason": null
+    },
+    {
+      "harness": "claude-code",
+      "status": "pending",
+      "evidence_sha256": "PENDING-COORDINATOR-SEAL",
+      "reason": null
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "drift_signals": [
+    "Cargo, Clippy, rustup, or rust-analyzer change lint, configuration, or cfg(test) behavior",
+    "cargo-deny, GitHub Actions, or Apple signing requirements change schema or policy"
+  ],
+  "positive": [
+    "Set up a new Rust workspace for a stdio MCP server with pinned toolchain, workspace lints, cargo-deny, and CI.",
+    "Add reqwest with rustls to the workspace and record whether the dependency should be admitted.",
+    "Our crates keep growing #[cfg(test)] modules in src. Make the repository reject inline unit tests mechanically.",
+    "Review this Cargo.toml and rust-toolchain.toml for MSRV, resolver, lint inheritance, and profile problems.",
+    "Harden the release profile and macOS signing for a command-line binary we distribute to other developers.",
+    "Write a deny.toml for an internal service that must only use crates.io and permissive licenses.",
+    "Our CI uses RUSTFLAGS=-Dwarnings and floating stable; fix the workflow so it is reproducible and least-privilege.",
+    "Split a single-package Rust app into a workspace whose core crate cannot depend on HTTP or database crates.",
+    "A previous setup enabled the whole clippy restriction group and allow attributes everywhere. Replace it with a maintainable lint policy.",
+    "Decide whether this app should use panic = abort and overflow checks in release, and update the profiles."
+  ],
+  "near_miss": [
+    "Refactor the retry loop in crates/api/src/retry.rs to bound concurrency.",
+    "Add property-based tests for the parser under crates/parser/tests.",
+    "Explain how Rust ownership and borrowing work.",
+    "Write a Python packaging pyproject.toml with linting.",
+    "Fix a borrow-checker error in src/cache.rs.",
+    "Set up a Node.js monorepo with ESLint and GitHub Actions.",
+    "Review the hav.toml rules for a hexagonal Rust workspace.",
+    "Implement an in-memory fake adapter for the evaluator port.",
+    "Summarize what changed in the latest Rust release blog post.",
+    "Write a one-off Rust script to rename files in a directory."
+  ]
+}

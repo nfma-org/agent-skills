@@ -24,7 +24,8 @@ Resolve every requested or changed path before editing.
   code never consumes tests.
 - Read manifests and project configuration when needed to learn the edition,
   MSRV, feature policy, runtime, lint policy, or crate topology, but do not edit
-  files outside `src/` under this skill.
+  files outside `src/` under this skill. Hand manifest, toolchain, lint,
+  dependency, profile, and CI changes to `rust-project-setup`.
 
 Run the boundary check before and after a change:
 
@@ -44,8 +45,11 @@ Before changing code, identify:
 - the recoverable errors, programmer errors, and external effects;
 - the public API and compatibility constraints;
 - the crate edition, MSRV, enabled feature combinations, and `no_std` policy;
-- the async runtime and whether returned futures must be `Send`; and
-- performance constraints supported by evidence rather than intuition.
+- the async runtime and whether returned futures must be `Send`;
+- which values are startup data (validated configuration and what is built from
+  it) or runtime data, and where each is created; and
+- the allocation budget of the runtime path and any further performance
+  constraints, supported by evidence rather than intuition.
 
 Preserve repository conventions that satisfy these constraints. Do not add a
 new abstraction merely to make the code look more functional.
@@ -88,6 +92,9 @@ interior mutability, macros, unsafe code, FFI, feature gates, or `no_std`.
   unless a borrowed result is naturally tied to an input.
 - Do not clone, box, allocate, or add `Arc<Mutex<_>>` merely to silence the
   borrow checker. Make the ownership boundary explicit and justify its cost.
+- Design the runtime path to avoid allocation and copying by default: borrow
+  from input buffers, reuse startup-built buffers, and size from known limits.
+  Reserve unsafe or low-level rewrites for profiled hot paths.
 - Prefer standard traits and conventions: `From`/`TryFrom`, `AsRef`,
   `IntoIterator`, `Display`, `Error`, and the common comparison or collection
   traits when their semantics are honest.
@@ -95,6 +102,10 @@ interior mutability, macros, unsafe code, FFI, feature gates, or `no_std`.
   heterogeneity or interface stability, not by reflex.
 - Return structured errors for recoverable failures. Reserve panics for broken
   internal invariants and document reachable panic conditions.
+- Keep release overflow checks on. Use `checked_*` and a typed error for
+  recoverable overflow. Use `saturating_*` or `wrapping_*` only when the
+  domain specifies that behavior. Profile exceptions require the proof
+  described in `rust-project-setup`, not just tests or `debug_assert!`.
 - Keep modules private by default and expose the smallest stable API that
   expresses the domain.
 - Keep unsafe operations minimal and private. State each safety invariant next
@@ -109,6 +120,10 @@ interior mutability, macros, unsafe code, FFI, feature gates, or `no_std`.
 Read [the async Rust guide](references/async-rust.md) completely before changing
 an async function, future, stream, channel, task, lock, or runtime boundary.
 
+- Make I/O asynchronous by default in applications. Network, file, process, and
+  timer effects run on the repository's async runtime behind adapters; pure
+  logic stays synchronous. Use blocking I/O only in a deliberately synchronous
+  program or behind an isolated blocking boundary.
 - Treat every `.await` as a possible cancellation point. Never leave shared or
   durable state half-committed across an await.
 - Distinguish caller cancellation from an internal early error. State which
@@ -135,7 +150,29 @@ an async function, future, stream, channel, task, lock, or runtime boundary.
 - Keep library cores runtime-neutral when practical. Put runtime-specific
   spawning, timers, signals, and adapters behind explicit boundaries.
 
-## 6. Implement in reviewable slices
+## 6. Shape edges, configuration, and data tiers
+
+Read [edges and data tiers](references/edges-and-data-tiers.md) before changing
+`main`, startup, configuration, secrets, port traits, adapters, or runtime-path
+types. It realizes the `hexagonal-architecture` rules `R4` and `R8`–`R9` in Rust,
+using the crate layout from `hexagonal-architecture-rust`.
+
+- Keep `main` thin: call the configuration adapter, build the application
+  once, and run it.
+- Parse configuration once into typed values; never read the environment or
+  configuration files after startup.
+- Fetch secrets once from a secret store into `secrecy` types, keep each inside
+  the one adapter that uses it, and never route them through environment
+  variables, arguments, logs, or errors.
+- Express every service and outbound port as a trait whose methods return
+  `impl Future<Output = …> + Send`, implemented by a struct; make inbound
+  adapters and services generic over the traits they call.
+- In each adapter, parse and validate wire values once. Convert DTOs to
+  domain values with `TryFrom` (`From` if infallible), or a named DTO method
+  when extra context is required. Borrow context and keep business rules in
+  the service. Convert in the other direction in the same adapter.
+
+## 7. Implement in reviewable slices
 
 1. Model the domain and errors.
 2. Implement the pure transformation or decision layer.
@@ -148,7 +185,7 @@ Do not add inline tests, `#[cfg(test)]`, test-only behavior, or references to
 test modules and paths under `src/`, even when public Rust books show inline
 unit-test examples.
 
-## 7. Verify production targets
+## 8. Verify production targets
 
 Use the repository's pinned commands when present. Otherwise run the applicable
 production-only checks from the crate or workspace root:
@@ -169,5 +206,6 @@ Report:
 - the production behavior and invariants changed;
 - where functional composition was used and where imperative code was retained;
 - async ownership, bounds, cancellation, and shutdown decisions;
-- production checks run and their outcomes; and
+- production checks run and their outcomes;
+- configuration, secret, and startup-data placement when touched; and
 - any unresolved performance, compatibility, or safety trade-off.

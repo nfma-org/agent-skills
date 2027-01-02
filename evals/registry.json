@@ -158,6 +158,13 @@
       "suite": "evals/orchestrate-risk-scaled-review/suite.json"
     },
     {
+      "name": "rust-project-setup",
+      "source": "first-party",
+      "risk": "high",
+      "status": "draft",
+      "suite": "evals/rust-project-setup/suite.json"
+    },
+    {
       "name": "semgrep-scan",
       "source": "first-party",
       "risk": "high",

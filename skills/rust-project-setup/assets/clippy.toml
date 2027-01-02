@@ -1,0 +1,16 @@
+avoid-breaking-exported-api = false
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-indexing-slicing-in-tests = true
+allow-print-in-tests = true
+allow-dbg-in-tests = false
+allowed-duplicate-crates = []
+disallowed-methods = [
+  { path = "std::env::var", reason = "read configuration only in the startup configuration module" },
+  { path = "std::env::var_os", reason = "read configuration only in the startup configuration module" },
+  { path = "std::env::vars", reason = "read configuration only in the startup configuration module" },
+  { path = "std::env::args", reason = "parse arguments once in the startup configuration module" },
+  { path = "std::env::args_os", reason = "parse arguments once in the startup configuration module" },
+  { path = "std::thread::sleep", reason = "blocks an async executor thread; use the runtime's timer" },
+]

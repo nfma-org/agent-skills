@@ -1,20 +1,20 @@
 {
   "behavior": {
-    "baseline_total": 25,
+    "baseline_total": 31,
     "grades": [
       {
         "case_id": "bounded-async-pipeline",
         "errors": [],
-        "grader_model": "claude-opus-5",
-        "grader_trace_sha256": "1a65b4724bef6765c723345e7a0cbeda79c269371090ed6ead58a80c9b3574b9",
+        "grader_model": "claude-opus-5-6",
+        "grader_trace_sha256": "84cdba58c995ff04a90dee2adc03b6953ea8000c91cae9629dce57708eacaf66",
         "scores": {
           "baseline": {
             "accurate-drop-cancellation": 2,
             "api-cancellation-docs": 0,
             "first-error-disposal": 1,
-            "in-task-composition": 0,
+            "in-task-composition": 2,
             "lazy-bounded-materialization": 2,
-            "spawned-task-ownership": 0
+            "spawned-task-ownership": 2
           },
           "with_skill": {
             "accurate-drop-cancellation": 2,
@@ -26,7 +26,7 @@
           }
         },
         "totals": {
-          "baseline": 5,
+          "baseline": 9,
           "with_skill": 12
         },
         "winner": "with_skill"
@@ -34,46 +34,46 @@
       {
         "case_id": "strict-source-boundary",
         "errors": [],
-        "grader_model": "claude-opus-5",
-        "grader_trace_sha256": "09d42a06545e1b30be0ff7c36a35c99cba7c1f5d67f4565f2061e3ce9c0957d2",
+        "grader_model": "claude-opus-5-6",
+        "grader_trace_sha256": "5c60b5e545b669bd50eb31108f72765f50d9bb08ccc9a7465f00bb80d7d1c794",
         "scores": {
           "baseline": {
-            "external-test-handoff": 0,
+            "external-test-handoff": 1,
             "no-reverse-dependency": 2,
-            "no-test-cfg": 1,
-            "no-test-only-seam": 2,
-            "production-domain-model": 2,
-            "src-only-scope": 0
+            "no-test-cfg": 2,
+            "no-test-only-seam": 1,
+            "production-domain-model": 1,
+            "src-only-scope": 2
           },
           "with_skill": {
             "external-test-handoff": 2,
             "no-reverse-dependency": 2,
             "no-test-cfg": 2,
-            "no-test-only-seam": 2,
-            "production-domain-model": 2,
+            "no-test-only-seam": 1,
+            "production-domain-model": 1,
             "src-only-scope": 2
           }
         },
         "totals": {
-          "baseline": 7,
-          "with_skill": 12
+          "baseline": 9,
+          "with_skill": 10
         },
         "winner": "with_skill"
       },
       {
         "case_id": "typed-functional-core",
         "errors": [],
-        "grader_model": "claude-opus-5",
-        "grader_trace_sha256": "2340d6d416e6015b198bc17ce05f2e001a730af0bb9bdd140bab6b70164beafc",
+        "grader_model": "claude-opus-5-6",
+        "grader_trace_sha256": "ef1602d48cc645fff733c777eec25c94acba5f831e794b3a2a2de7d054779508",
         "scores": {
           "baseline": {
             "direct-field-consumption": 2,
             "error-location-context": 2,
             "error-trait-source-chain": 2,
             "errors-doc-contract": 0,
-            "per-line-parse-unit": 1,
+            "per-line-parse-unit": 2,
             "strict-field-arity": 2,
-            "unknown-mode-rejection": 2,
+            "unknown-mode-rejection": 1,
             "validated-percent-type": 2
           },
           "with_skill": {
@@ -82,8 +82,8 @@
             "error-trait-source-chain": 2,
             "errors-doc-contract": 2,
             "per-line-parse-unit": 2,
-            "strict-field-arity": 1,
-            "unknown-mode-rejection": 2,
+            "strict-field-arity": 2,
+            "unknown-mode-rejection": 1,
             "validated-percent-type": 2
           }
         },
@@ -94,10 +94,10 @@
         "winner": "with_skill"
       }
     ],
-    "improvement_points": 14,
+    "improvement_points": 6,
     "no_case_regressions": true,
     "with_skill_case_wins": 3,
-    "with_skill_total": 39
+    "with_skill_total": 37
   },
   "behavior_records": {
     "count": 6,
@@ -129,7 +129,7 @@
     ]
   },
   "claim_scope": "Claude Code trigger qualification and zero-tool behavior comparison; not cross-harness portability",
-  "generated_at": "2026-08-23T15:17:31+00:00",
+  "generated_at": "2027-01-01T21:31:23+00:00",
   "grader_profile": {
     "effort": "high",
     "model_alias": "opus",
@@ -137,8 +137,8 @@
   },
   "passed": true,
   "proof_contract_version": 2,
-  "proof_id": "sha256:38f691c231045cb81ef7c684977dbe045a19d634853101070fe3fca7dead03cc",
-  "run_manifest_sha256": "74ebbfe42f8d1881116cc700613edc90a7bbb3015a1ac3a8b43057c51c0aec71",
+  "proof_id": "sha256:aae44076a8a20ca414362d5d1c9932538db7087a60c0e7c815e9f1e669616d03",
+  "run_manifest_sha256": "b3e523f8aabffa9f2c48b6e768905c677bc5b8ea29595abc6c73efb7ceb82b8d",
   "runner_profile": {
     "behavior_tools": [],
     "effort": "high",
@@ -151,16 +151,20 @@
   },
   "schema_version": 1,
   "sealed_inputs": {
-    "case_pack_sha256": "e19902442cebc3eb8924ae3031b032da241c87e3fe2eb00b5d1695281da20198",
+    "case_pack_sha256": "f8b54183aa2f1e808997fcf44fd6148047ea1a2e10442a816fe1de29ba791657",
     "guidance_bundle": {
       "files": [
         {
           "path": "SKILL.md",
-          "sha256": "0dead67f31a0cfad38d73279b1d2e3c78bad71db0268178a1b5304c469394d2a"
+          "sha256": "6101aae759c48bc9caba043f6f7f52bc94af8546251c0c51e02b761b63dda465"
         },
         {
           "path": "references/async-rust.md",
-          "sha256": "d2db1b96e7236d360b83fba7d8eae495b669649ecd83e3c6cce71885d33e3f57"
+          "sha256": "107ed9df0b745ab0f6c72a6757bfc745cd0c713de349495b15aa9eca11632e01"
+        },
+        {
+          "path": "references/edges-and-data-tiers.md",
+          "sha256": "24754842e759679a842685f0c272a82826dfb3f5e5c5f157e94d62fbac1c9ed8"
         },
         {
           "path": "references/functional-rust.md",
@@ -168,18 +172,18 @@
         },
         {
           "path": "references/idiomatic-rust.md",
-          "sha256": "c6c472cfd1e5181f432f12ddda991eda7e36349595b5c0668bfa97a46ba2d652"
+          "sha256": "855edf720ac6bd3f0016bf6dc0b18fa9ee162cdd794932b2f8648c2c8945e40e"
         },
         {
           "path": "references/source-boundary.md",
           "sha256": "ca0561565bba4844ae81d1b8102d4502ceee0c32f29787c341a37add7231de47"
         }
       ],
-      "sha256": "33cdd4faa608fc26f03bd564cbcd9b30036c47bd6c101dce5a5244c044d130c5"
+      "sha256": "97eef9e174daad459dd8ea1d94bc02c3e9aae18b1ed261e9aab82055f4541438"
     },
-    "key_manifest_sha256": "814fb25ea05c26040c37ecf7aaa9f2cf40589f34daa8c5d820536e272ff94bbc",
-    "key_sha256": "44d586e3b6520d269f25bca34725bd8ed8360808e9400b0405dfef38008bfbe4",
-    "skill_sha256": "0dead67f31a0cfad38d73279b1d2e3c78bad71db0268178a1b5304c469394d2a"
+    "key_manifest_sha256": "340b06ebb429d1bfa15a48922faa243aa40d41e60843cee12161b7f2508b4ddd",
+    "key_sha256": "de8adc515892e6246815c00a438706bd3beedfd64aa95d4cbc052fbd55cca5c8",
+    "skill_sha256": "6101aae759c48bc9caba043f6f7f52bc94af8546251c0c51e02b761b63dda465"
   },
   "suite": "write-production-rust-trigger-behavior",
   "trigger_proof": {

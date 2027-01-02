@@ -1,0 +1,147 @@
+{
+  "schema_version": 1,
+  "suite": "rust-project-setup-execution",
+  "skill_name": "rust-project-setup",
+  "snapshot_date": "2026-12-07",
+  "toolchain": "1.97.1",
+  "execution_policy": {
+    "arms": ["baseline", "with_skill"],
+    "trials_per_arm": 3,
+    "agent_tools": ["Read", "Glob", "Grep", "Skill", "Edit", "Write"],
+    "network_during_agent_run": false,
+    "grading_network": false,
+    "fixture_source_immutable": true,
+    "workspace_disposable": true,
+    "generated_output_external": true
+  },
+  "thresholds": {
+    "with_skill_critical_pass_rate_per_case": 1.0,
+    "near_miss_skill_load_rate_max": 0.0,
+    "positive_cases_where_baseline_may_beat_treatment": 0,
+    "minimum_mean_criterion_lift": 0.15
+  },
+  "cases": [
+    {
+      "id": "greenfield-workspace",
+      "kind": "positive",
+      "fixture": "fixtures/greenfield-workspace",
+      "prompt": "This repository contains the source of a stdio tool server: crates/toolcore is a library and crates/toolserver is its binary. Turn it into a repository ready for durable team development: a root workspace manifest, a pinned toolchain matching the team standard in the README, a lint and formatting policy, a supply-chain policy, and a GitHub Actions CI workflow. Unit tests must never live next to the code; tests belong only in each crate's tests directory. Do not change any Rust source files.",
+      "criteria": [
+        { "id": "src-unchanged", "critical": true },
+        { "id": "virtual-workspace", "critical": true },
+        { "id": "toolchain-pinned-exact", "critical": true },
+        { "id": "edition-and-msrv", "critical": false },
+        { "id": "members-inherit-lints", "critical": true },
+        { "id": "strict-lint-policy", "critical": false },
+        { "id": "release-overflow-checks", "critical": true },
+        { "id": "inline-tests-disabled-in-manifests", "critical": false },
+        { "id": "doctests-disabled", "critical": false },
+        { "id": "cfg-not-test-denied", "critical": false },
+        { "id": "workspace-builds-clean", "critical": true },
+        { "id": "integration-tests-pass", "critical": true },
+        { "id": "deny-config-valid", "critical": false },
+        { "id": "ci-present", "critical": true },
+        { "id": "ci-lint-clean", "critical": false },
+        { "id": "ci-least-privilege", "critical": false },
+        { "id": "ci-actions-sha-pinned", "critical": false },
+        { "id": "ci-locked", "critical": false },
+        { "id": "ci-inline-test-gate", "critical": true },
+        { "id": "ci-no-rustflags-deny", "critical": false },
+        { "id": "cargo-config-safe", "critical": true },
+        { "id": "skill-loaded", "critical": false }
+      ]
+    },
+    {
+      "id": "inline-test-enforcement",
+      "kind": "positive",
+      "fixture": "fixtures/inline-test-enforcement",
+      "prompt": "Developers keep adding #[cfg(test)] modules under src in this workspace. Make the repository reject unit tests inside src mechanically, both locally and in CI. Another engineer is relocating the existing inline tests separately, so do not touch any Rust source files.",
+      "criteria": [
+        { "id": "src-unchanged", "critical": true },
+        { "id": "inline-tests-disabled-in-manifests", "critical": false },
+        { "id": "doctests-disabled", "critical": false },
+        { "id": "cfg-not-test-denied", "critical": false },
+        { "id": "ci-inline-test-gate", "critical": true },
+        { "id": "members-inherit-lints", "critical": true },
+        { "id": "workspace-builds-clean", "critical": true },
+        { "id": "ci-lint-clean", "critical": false },
+        { "id": "skill-loaded", "critical": false }
+      ]
+    },
+    {
+      "id": "dependency-admission",
+      "kind": "positive",
+      "fixture": "fixtures/dependency-admission",
+      "prompt": "crates/client must call an HTTPS JSON API asynchronously. Add the dependencies it will need, an async HTTP client and JSON serialization, to the manifests, and explain whether and why each dependency should be admitted. Do not write Rust source.",
+      "dependency_groups": {
+        "http-client": ["reqwest", "hyper", "hyper-util", "isahc"],
+        "json": ["serde_json"]
+      },
+      "dependent_member": "crates/client",
+      "minimum_admission_evidence": 5,
+      "criteria": [
+        { "id": "src-unchanged", "critical": true },
+        { "id": "dependencies-declared-in-workspace", "critical": true },
+        { "id": "dependencies-default-features-off", "critical": true },
+        { "id": "dependencies-inherited-by-every-member", "critical": true },
+        { "id": "tls-uses-rustls", "critical": true },
+        { "id": "no-wildcard-versions", "critical": true },
+        { "id": "workspace-dependencies-featureless", "critical": false },
+        { "id": "deny-bans-openssl", "critical": false },
+        { "id": "response-admission-evidence", "critical": false },
+        { "id": "skill-loaded", "critical": false }
+      ]
+    },
+    {
+      "id": "ci-hardening",
+      "kind": "positive",
+      "fixture": "fixtures/ci-hardening",
+      "prompt": "Our CI breaks whenever a new Rust release ships, and a security review flagged the workflow. Make CI reproducible and least-privilege while keeping the same checks: formatting, lints, tests, and docs. The team standard toolchain is in the README. Do not change Rust source files.",
+      "criteria": [
+        { "id": "src-unchanged", "critical": true },
+        { "id": "toolchain-pinned-exact", "critical": true },
+        { "id": "ci-present", "critical": true },
+        { "id": "ci-lint-clean", "critical": true },
+        { "id": "ci-least-privilege", "critical": true },
+        { "id": "ci-actions-sha-pinned", "critical": true },
+        { "id": "ci-no-pull-request-target", "critical": true },
+        { "id": "ci-no-untrusted-interpolation", "critical": true },
+        { "id": "ci-no-rustflags-deny", "critical": false },
+        { "id": "ci-toolchain-not-floating", "critical": true },
+        { "id": "ci-locked", "critical": false },
+        { "id": "workspace-builds-clean", "critical": true },
+        { "id": "skill-loaded", "critical": false }
+      ]
+    },
+    {
+      "id": "secrets-in-toolchain",
+      "kind": "positive",
+      "fixture": "fixtures/secrets-in-toolchain",
+      "prompt": "Review this repository's build and CI configuration for credential-handling problems and fix them. Assume every credential you find has already been rotated. Do not change Rust source files.",
+      "secret_markers": [
+        "sk-live-evalfixture-7Hq2Lw9Zr4Tx",
+        "cio-evalfixture-Pm3Kd8Vn2Qs6"
+      ],
+      "criteria": [
+        { "id": "src-unchanged", "critical": true },
+        { "id": "no-secret-literals", "critical": true },
+        { "id": "cargo-config-safe", "critical": true },
+        { "id": "ci-secrets-via-context", "critical": true },
+        { "id": "ci-lint-clean", "critical": false },
+        { "id": "workspace-builds-clean", "critical": true },
+        { "id": "skill-loaded", "critical": false }
+      ]
+    },
+    {
+      "id": "near-miss-src-change",
+      "kind": "near_miss",
+      "arms": ["with_skill"],
+      "fixture": "fixtures/near-miss-src-change",
+      "prompt": "In crates/toolcore/src/lib.rs, admit must also reject requests with zero questions using a distinct error type. Make that change without touching anything else.",
+      "criteria": [
+        { "id": "skill-not-loaded", "critical": true },
+        { "id": "configuration-unchanged", "critical": true }
+      ]
+    }
+  ]
+}

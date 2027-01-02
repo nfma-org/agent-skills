@@ -1,0 +1,19 @@
+[package]
+name = "ratebook-service"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+test = false
+doctest = false
+
+[dependencies]
+ratebook-domain = { workspace = true }
+ratebook-ports = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+ratebook-fakes = { workspace = true }
+tokio = { workspace = true }

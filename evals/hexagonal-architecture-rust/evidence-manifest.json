@@ -2,7 +2,7 @@
   "schema_version": 1,
   "skill_name": "hexagonal-architecture-rust",
   "status": "pending",
-  "suite_canonical_sha256": "006a7a002f4c1fca31d7b75333d534ae74625156cec2d9d3c49e1665f3c1db47",
+  "suite_canonical_sha256": "bacc1b45181154395364706cbc6f78fbdcdbced2b80f8a47fc2651b6c36803f0",
   "harness_profile_canonical_sha256": "f3441cdd55da2a9cd641d12f4006a355b47d9f5dad5d10d406abd99221481a39",
   "aggregate_report_sha256": "PENDING-COORDINATOR-SEAL",
   "evaluated_at": null,

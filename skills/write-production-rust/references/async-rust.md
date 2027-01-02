@@ -22,9 +22,10 @@ fairness, and shutdown.
 
 ## 1. Choose async deliberately
 
-Use async for many concurrent operations that spend substantial time waiting,
-usually on I/O, timers, or coordination. Use threads, scoped threads, Rayon, or
-a bounded blocking executor for CPU-bound parallelism when those fit better.
+Default application I/O to async: network, file, process, and timer effects run
+on the repository's runtime behind adapters, even when concurrency is modest
+today. Use threads, scoped threads, Rayon, or a bounded blocking executor for
+CPU-bound parallelism when those fit better.
 
 Rust futures are inert values: calling an async function returns a future, and
 work advances only while it is polled. Dropping the future cancels further

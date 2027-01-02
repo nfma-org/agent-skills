@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "skill_name": "hexagonal-architecture-rust",
-  "suite_canonical_sha256": "006a7a002f4c1fca31d7b75333d534ae74625156cec2d9d3c49e1665f3c1db47",
+  "suite_canonical_sha256": "bacc1b45181154395364706cbc6f78fbdcdbced2b80f8a47fc2651b6c36803f0",
   "key_sha256": "PENDING-COORDINATOR-SEAL",
   "cases": [
     {
