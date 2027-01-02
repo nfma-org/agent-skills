@@ -29,7 +29,7 @@ REGISTRY = json.loads((REPOSITORY_ROOT / "evals" / "registry.json").read_text())
 class PlanFixtureDate(date):
     @classmethod
     def today(cls) -> PlanFixtureDate:
-        return cls(2026, 8, 16)
+        return cls.fromisoformat(json.loads((REPOSITORY_ROOT / "evals/harnesses.json").read_text())["snapshot_date"])
 
 
 def walk_keys(value: Any) -> set[str]:
@@ -237,6 +237,9 @@ class SkillEvalProductionContractTests(unittest.TestCase):
         profile = json.loads((REPOSITORY_ROOT / "evals" / "harnesses.json").read_text())
         recheck = date.fromisoformat(profile["recheck_date"])
         self.assertEqual(validate_harness_profile(profile, today=recheck), [])
+        before_snapshot = date.fromisoformat(profile["snapshot_date"]) - timedelta(days=1)
+        errors = validate_harness_profile(profile, today=before_snapshot)
+        self.assertTrue(any("snapshot_date must not be in the future" in error for error in errors))
         self.assertEqual(
             {lane["status"] for lane in profile["lanes"] if lane["harness"] != "claude-code"},
             {"unavailable"},
@@ -253,6 +256,9 @@ class SkillEvalProductionContractTests(unittest.TestCase):
     def test_production_evidence_requires_all_four_current_harnesses(self) -> None:
         suite = json.loads((REPOSITORY_ROOT / "evals" / "coding-preferences" / "suite.json").read_text())
         profile = json.loads((REPOSITORY_ROOT / "evals" / "harnesses.json").read_text())
+        for lane in profile["lanes"]:
+            lane.update(status="verified", runner=lane["harness"])
+        snapshot = date.fromisoformat(profile["snapshot_date"])
         manifest = {
             "schema_version": 1,
             "skill_name": "coding-preferences",
@@ -260,8 +266,8 @@ class SkillEvalProductionContractTests(unittest.TestCase):
             "suite_canonical_sha256": canonical_digest(suite),
             "harness_profile_canonical_sha256": canonical_digest(profile),
             "aggregate_report_sha256": "a" * 64,
-            "evaluated_at": "2026-08-16",
-            "expires_at": "2026-11-16",
+            "evaluated_at": snapshot.isoformat(),
+            "expires_at": profile["recheck_date"],
             "harnesses": [
                 {
                     "harness": harness,
@@ -280,10 +286,23 @@ class SkillEvalProductionContractTests(unittest.TestCase):
                 expected_name="coding-preferences",
                 require_passed=True,
                 required_harnesses=set(REGISTRY["defaults"]["required_harnesses"]),
-                today=date(2026, 8, 16),
+                today=snapshot,
             ),
             [],
         )
+
+        profile["lanes"][0]["status"] = "unavailable"
+        manifest["harness_profile_canonical_sha256"] = canonical_digest(profile)
+        errors = validate_evidence_manifest(
+            manifest,
+            suite=suite,
+            harness_profile=profile,
+            expected_name="coding-preferences",
+            require_passed=True,
+            required_harnesses=set(REGISTRY["defaults"]["required_harnesses"]),
+            today=snapshot,
+        )
+        self.assertTrue(any("requires verified native activation" in error for error in errors))
 
         partial = copy.deepcopy(manifest)
         partial["status"] = "not-proven"
@@ -296,7 +315,7 @@ class SkillEvalProductionContractTests(unittest.TestCase):
             expected_name="coding-preferences",
             require_passed=True,
             required_harnesses=set(REGISTRY["defaults"]["required_harnesses"]),
-            today=date(2026, 8, 16),
+            today=snapshot,
         )
         self.assertTrue(any("has not passed every required harness" in error for error in errors))
 

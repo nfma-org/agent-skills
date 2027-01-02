@@ -5,7 +5,7 @@ from hashlib import sha256
 from pathlib import Path
 from typing import Any
 
-from .validation import DIGEST_PATTERN, canonical_digest, is_within, non_empty_string
+from .validation import DIGEST_PATTERN, canonical_digest, is_within, non_empty_string, validate_harness_profile
 
 TRIAL_STATUSES = {"completed", "unavailable"}
 
@@ -51,8 +51,23 @@ def validate_run_manifest(
     manifest: dict[str, Any],
     *,
     evidence_root: Path,
+    harness_profile: dict[str, Any],
 ) -> list[str]:
-    errors: list[str] = []
+    errors = validate_harness_profile(harness_profile)
+    if errors:
+        return errors
+    if plan.get("harness_profile_canonical_sha256") != canonical_digest(harness_profile):
+        return ["run plan does not match the current harness profile"]
+    lanes = {lane["harness"]: lane for lane in harness_profile["lanes"]}
+    selected = plan.get("harnesses")
+    if (
+        not isinstance(selected, list)
+        or not selected
+        or any(not isinstance(h, str) or h not in lanes for h in selected)
+    ):
+        return ["run plan must select known harnesses"]
+    if plan.get("lanes") != [lanes[h] for h in selected]:
+        return ["run plan lanes do not match the current harness profile"]
     expected_fields = {"schema_version", "run_id", "generated_at", "plan_sha256", "trials"}
     if set(manifest) != expected_fields:
         errors.append(f"run manifest fields must be exactly {sorted(expected_fields)}")
@@ -116,7 +131,11 @@ def validate_run_manifest(
         if status not in TRIAL_STATUSES:
             errors.append(f"{location}.status is invalid")
             continue
-        group_statuses[(plan_trial["skill_name"], plan_trial["harness"])].add(status)
+        harness = plan_trial.get("harness")
+        if harness not in selected:
+            errors.append(f"{location} does not match the planned harnesses")
+            continue
+        group_statuses[(plan_trial["skill_name"], harness)].add(status)
         if status == "unavailable":
             if not non_empty_string(record.get("reason")):
                 errors.append(f"{location}.reason must explain unavailability")
@@ -126,6 +145,10 @@ def validate_run_manifest(
                     errors.append(f"{location}.{field} must be null while unavailable")
             continue
 
+        if lanes[harness]["status"] != "verified":
+            errors.append(f"{location} cannot be completed without a verified native qualification for {harness}")
+        if record.get("model") != lanes[harness]["model"]:
+            errors.append(f"{location}.model does not match the qualified harness")
         if record.get("reason") is not None:
             errors.append(f"{location}.reason must be null for a completed trial")
         for field in ("model", "harness_version"):
