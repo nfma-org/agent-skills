@@ -11,7 +11,7 @@
       "host": "Claude Code 2.1.233",
       "model": "claude-sonnet-5",
       "reasoning": "xhigh",
-      "availability": "verified",
+      "availability": "unavailable",
       "load_state_observation": {
         "method": "Fresh Claude Code print-mode stream-json contexts with native project skill discovery; inspect system-init inventory and exact Skill tool events.",
         "positive_signal": "System init lists test-rust and the complete trace contains Skill(test-rust).",
@@ -35,10 +35,12 @@
           "subagent-delegation",
           "version-control-write"
         ],
-        "qualification_status": "verified",
+        "qualification_status": "unavailable",
         "qualification_evidence_path": "coordinator-evidence://rust-testing-skill/loaded-content/final-proof-round-2/qualification.json",
         "qualification_evidence_sha256": "447aa637f42fc9fc04132e537423d9b41501d226fd8d5979523bf7e8fdbf8c9e",
-        "qualification_notes": [],
+        "qualification_notes": [
+          "The qualification expired on 2026-11-16. Requalify the loaded-content safety controls before using this target."
+        ],
         "reliability": "reliable",
         "recheck_date": "2026-11-16"
       }

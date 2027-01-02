@@ -484,7 +484,8 @@ def validate_tool_boundary(
                         errors.append(f"{tool_location} repeats host tool '{tool}' across capabilities")
                     seen_tools.add(tool)
     validate_recheck_bound(snapshot_date, value.get("recheck_date"), f"{location}.recheck_date", 183, errors)
-    validate_not_stale(value.get("recheck_date"), f"{location}.recheck_date", errors)
+    if qualification_status == "verified":
+        validate_not_stale(value.get("recheck_date"), f"{location}.recheck_date", errors)
 
 
 def validate_safety_controls(
@@ -541,7 +542,8 @@ def validate_safety_controls(
     if value.get("reliability") not in LOAD_RELIABILITY:
         errors.append(f"{location}.reliability must be one of {sorted(LOAD_RELIABILITY)}")
     validate_recheck_bound(snapshot_date, value.get("recheck_date"), f"{location}.recheck_date", 183, errors)
-    validate_not_stale(value.get("recheck_date"), f"{location}.recheck_date", errors)
+    if qualification_status == "verified":
+        validate_not_stale(value.get("recheck_date"), f"{location}.recheck_date", errors)
 
 
 def validate_profile(value: Any) -> list[str]:
@@ -1204,7 +1206,8 @@ def validate_grader_profile(
         validate_recheck_bound(
             value.get("snapshot_date"), grader.get("recheck_date"), f"{location}.recheck_date", 183, errors
         )
-        validate_not_stale(grader.get("recheck_date"), f"{location}.recheck_date", errors)
+        if availability == "verified":
+            validate_not_stale(grader.get("recheck_date"), f"{location}.recheck_date", errors)
     return errors
 
 

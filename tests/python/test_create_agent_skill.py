@@ -612,6 +612,35 @@ class SkillBundleTests(unittest.TestCase):
 
 
 class ProofProtocolTests(unittest.TestCase):
+    @patch.object(proof_protocol, "date", ProofFixtureDate)
+    def test_retired_qualifications_remain_readable_but_cannot_support_a_claim(self) -> None:
+        for tier, field in (
+            (proof_protocol.READ_ONLY_TOOLS, "tool_boundary"),
+            (proof_protocol.LOADED_CONTENT_SAFE, "safety_controls"),
+        ):
+            with self.subTest(tier=tier), tempfile.TemporaryDirectory() as directory:
+                fixture = create_synthetic_proof(Path(directory), tier)
+                report = complete_report(fixture)
+                profile = fixture["profile"]
+                graders = fixture["grader_profile"]
+                target = profile["lanes"][0]
+                controls = target[field]
+                grader_id = report["lanes"][0]["blind_grading"]["grader_id"]
+                grader = next(item for item in graders["graders"] if item["grader_id"] == grader_id)
+                profile["snapshot_date"] = graders["snapshot_date"] = "2026-08-14"
+                controls["recheck_date"] = grader["recheck_date"] = "2026-08-15"
+                self.assertTrue(any("is stale" in error for error in proof_protocol.validate_profile(profile)))
+                errors = proof_protocol.validate_grader_profile(graders, profile["suite"], tier)
+                self.assertTrue(any("is stale" in error for error in errors))
+
+                target["availability"] = controls["qualification_status"] = grader["availability"] = "unavailable"
+                controls["qualification_notes"] = grader["notes"] = ["Expired; awaiting requalification."]
+                self.assertEqual(proof_protocol.validate_profile(profile), [])
+                self.assertEqual(proof_protocol.validate_grader_profile(graders, profile["suite"], tier), [])
+                errors = validate_complete(fixture, report)
+                self.assertTrue(any("target profile lane is unavailable" in error for error in errors))
+                self.assertTrue(any("not verified in the independent grader profile" in error for error in errors))
+
     def test_shipped_tiers_are_separate_and_structurally_valid(self) -> None:
         tiers = {
             proof_protocol.ZERO_TOOLS: (
