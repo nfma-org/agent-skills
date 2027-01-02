@@ -122,6 +122,14 @@ test("rejects a quoted timeout key before writing", () => {
   );
 });
 
+test("rejects duplicate timeout keys before writing", () => {
+  assertFailsClosed(
+    `[mcp_servers.chrome-devtools]\nstartup_timeout_sec = 10\nstartup_timeout_sec = 30\n`,
+    64,
+    /duplicate startup_timeout_sec keys/,
+  );
+});
+
 test("rejects duplicate server tables before writing", () => {
   assertFailsClosed(
     `[mcp_servers.chrome-devtools]\ncommand = "npx"\n\n[mcp_servers.chrome-devtools]\ncommand = "other"\n`,
