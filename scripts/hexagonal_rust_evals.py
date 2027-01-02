@@ -74,6 +74,7 @@ RUST_TOKEN = re.compile(rf"(?P<literal>{STRING_LITERAL.pattern})|//[^\n]*|/\*.*?
 INLINE_TEST_MODULE = re.compile(r"#\[\s*cfg\s*\(\s*test\s*\)\s*\]\s*(pub\s+)?mod\s+\w+\s*\{")
 INLINE_TEST = re.compile(r"#\[\s*(test|cfg\s*\(\s*test\s*\)|tokio::test)\b")
 SERDE_DERIVE = re.compile(r"#\[derive\([^\]]*\b(Deserialize|Serialize)\b")
+DESERIALIZE_DERIVE = re.compile(r"#\[derive\([^\]]*\bDeserialize\b")
 VALUE_TYPE = re.compile(r"\b(?:struct|enum)\s+(\w+)")
 CONVERSION = re.compile(
     r"\bimpl(?:<[^>]*>)?\s+(?:\w+::)*(?:TryFrom|From)\s*<\s*(?:&(?:'\w+)?\s*)?(?:\w+::)*(\w+)"
@@ -403,6 +404,11 @@ def _converts_to_domain(source: str, domain: set[str]) -> bool:
     return False
 
 
+def _converts_from_domain(source: str, domain: set[str]) -> bool:
+    local = set(VALUE_TYPE.findall(source))
+    return any(value in domain and dto in local for value, dto in CONVERSION.findall(source))
+
+
 def criterion_adapter_dtos(context: Context) -> Verdict:
     findings: list[str] = []
     domain = {
@@ -414,7 +420,11 @@ def criterion_adapter_dtos(context: Context) -> Verdict:
         source = code_only(crate.source)
         if crate.role == "outbound" and not SERDE_DERIVE.search(source):
             findings.append(f"{crate.name}: no serde DTO")
-        if not _converts_to_domain(source, domain):
+        # An adapter that only writes, such as an append-only log, converts domain values into its DTOs.
+        if crate.role == "outbound" and not DESERIALIZE_DERIVE.search(source):
+            if not _converts_from_domain(source, domain):
+                findings.append(f"{crate.name}: no domain-to-DTO trait for its write-only DTOs")
+        elif not _converts_to_domain(source, domain):
             findings.append(f"{crate.name}: no DTO-to-domain trait or contextual method")
     if len(serde_adapters) < 2:
         findings.append(f"expected serde DTOs in the vendor and configuration adapters, found {len(serde_adapters)}")

@@ -37,6 +37,20 @@ class ConversionTests(unittest.TestCase):
                 passed, detail = evals.criterion_adapter_dtos(context)
                 self.assertIs(passed, expected, detail)
 
+    def test_write_only_adapter_converts_domain_values_into_its_dto(self) -> None:
+        workspace = evals.load_workspace(evals.SUITE_ROOT / "reference/ratebook")
+        context = evals.Context(workspace, None, None, None)
+        vendor = workspace.crates["ratebook-outbound-vendor-http"]
+        for signature, expected in (
+            ("impl<'a> From<&'a Rate> for Line<'a> {}", True),
+            ("impl From<Line> for Rate {}", False),
+            ("impl From<AdapterError> for Line {}", False),
+        ):
+            with self.subTest(signature=signature):
+                vendor.raw_source = "#[derive(Serialize)] struct Line;\n" + signature
+                passed, detail = evals.criterion_adapter_dtos(context)
+                self.assertIs(passed, expected, detail)
+
 
 class TestSupportTests(unittest.TestCase):
     def setUp(self) -> None:
