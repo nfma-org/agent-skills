@@ -105,6 +105,36 @@ class TestRustExecutionEvalsTests(unittest.TestCase):
             (root / "one").rename(root / "two")
             self.assertNotEqual(run_execution_evals.sha256_tree(root), initial)
 
+    def test_tree_hash_includes_skills_under_an_ignored_parent(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture = root / "fixture"
+            fixture.mkdir()
+            (fixture / ".gitignore").write_text(".local/\n", encoding="utf-8")
+            parent = root / "parent"
+            run_execution_evals.initialize_workspace(fixture, parent, with_skill=False)
+            skill = parent / ".local/skills/test-rust"
+            skill.mkdir(parents=True)
+            guidance = skill / "SKILL.md"
+            guidance.write_text("original", encoding="utf-8")
+            initial = run_execution_evals.sha256_tree(skill)
+            guidance.write_text("revised", encoding="utf-8")
+            self.assertNotEqual(run_execution_evals.sha256_tree(skill), initial)
+
+    def test_tree_hash_rejects_a_workspace_with_only_ignored_files(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture = root / "fixture"
+            fixture.mkdir()
+            (fixture / ".gitignore").write_text("build/\n", encoding="utf-8")
+            workspace = root / "workspace"
+            run_execution_evals.initialize_workspace(fixture, workspace, with_skill=False)
+            (workspace / "build").mkdir()
+            (workspace / "build/output").write_text("generated", encoding="utf-8")
+            (workspace / ".gitignore").rename(workspace / ".git/info/exclude")
+            with self.assertRaisesRegex(run_execution_evals.EvalError, "all candidate files are ignored"):
+                run_execution_evals.sha256_tree(workspace)
+
     def test_tree_hash_excludes_generated_noise_but_includes_untracked_sources(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
             root = Path(temporary_directory)

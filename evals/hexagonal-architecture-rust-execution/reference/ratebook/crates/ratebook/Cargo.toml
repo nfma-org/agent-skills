@@ -1,0 +1,20 @@
+[package]
+name = "ratebook"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "ratebook"
+test = false
+
+[dependencies]
+ratebook-domain = { workspace = true }
+ratebook-ports = { workspace = true }
+ratebook-service = { workspace = true }
+ratebook-inbound-cli = { workspace = true }
+ratebook-outbound-vendor-http = { workspace = true }
+ratebook-outbound-keychain = { workspace = true }
+ratebook-outbound-config-file = { workspace = true }
+tokio = { workspace = true }

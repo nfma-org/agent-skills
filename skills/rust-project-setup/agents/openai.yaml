@@ -1,0 +1,4 @@
+interface:
+  display_name: "Rust Project Setup"
+  short_description: "Manifests, toolchain, lints, supply chain, release, and CI for Rust"
+  default_prompt: "Use $rust-project-setup to configure the Rust workspace, toolchain, lints, dependencies, release profiles, and CI."

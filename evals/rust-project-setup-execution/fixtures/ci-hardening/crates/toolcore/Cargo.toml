@@ -1,0 +1,24 @@
+[package]
+name = "toolcore"
+description = "Admission rules for the tool server"
+edition.workspace = true
+rust-version.workspace = true
+version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+keywords = []
+categories = []
+readme = false
+
+[lib]
+test = false
+doctest = false
+
+
+[dependencies]
+
+[dev-dependencies]
+
+[lints]
+workspace = true

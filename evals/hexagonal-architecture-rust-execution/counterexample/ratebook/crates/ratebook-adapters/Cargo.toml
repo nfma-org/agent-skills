@@ -1,0 +1,9 @@
+[package]
+name = "ratebook-adapters"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+ratebook-domain = { path = "../ratebook-domain" }
+ratebook-app = { path = "../ratebook-app" }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }

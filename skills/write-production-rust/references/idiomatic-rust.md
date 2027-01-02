@@ -136,8 +136,8 @@ Do not apply `async-trait` or a boxed future automatically.
   semantics are deliberate and reviewable.
 - Preserve ordering requirements explicitly; do not depend on unspecified map
   order.
-- Preallocate only when a reliable size estimate exists and allocation cost
-  matters.
+- Preallocate on the runtime path from known limits or reliable size
+  estimates; do not guess capacities that inflate memory.
 
 ## 8. Smart pointers, interior mutability, and concurrency
 
@@ -201,8 +201,9 @@ Do not apply `async-trait` or a boxed future automatically.
   source boundary, place executable test code outside `src/`.
 - Use Clippy as review evidence, not an unquestioned source of truth. Resolve or
   narrowly justify lint allowances.
-- Optimize from profiles and benchmarks. Preserve readable zero-cost
-  abstractions until evidence identifies allocation, dispatch, copying,
+- Design the runtime path allocation-aware from the start, as described in
+  `edges-and-data-tiers.md`. Optimize further from profiles and benchmarks, and
+  preserve readable zero-cost abstractions until evidence identifies dispatch,
   contention, cache behavior, or code size as a problem.
 
 ## 12. Production review checklist

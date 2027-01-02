@@ -5,6 +5,7 @@
   "guidance_bundle": [
     "SKILL.md",
     "references/async-rust.md",
+    "references/edges-and-data-tiers.md",
     "references/functional-rust.md",
     "references/idiomatic-rust.md",
     "references/source-boundary.md"

@@ -1,19 +1,22 @@
 # Static boundary validation
 
-Use this profile when `SR5` requires structural evidence. It operationalizes
-`R4` and `R7`; it does not redefine or replace them.
+Use this profile when `SR4` requires structural evidence. It operationalizes
+`R7` and `R12`; it does not redefine or replace them.
 
 ## Validator contract
 
 A suitable validator must:
 
 1. understand the repository's language, module system, and build graph;
-2. classify the vocabulary roles needed by the reviewed `R4` rules;
+2. classify the roles needed by the `R7` rules: domain, services with their
+   outbound ports, inbound adapters, outbound adapters, and composition root;
 3. express narrow edge-assembly exceptions without weakening other rules;
 4. report deterministic source, target, rule, and dependency-path evidence; and
-5. fail or expose an evidence gap for every `R7` unknown.
+5. fail or expose an evidence gap for every `R12` unknown.
 
-Apply `R7`'s separability gate before claiming the driven-adapter part of `R4`.
+When outbound ports share a module with service implementations, the graph
+cannot show that outbound adapters avoid services; report that gap instead of a
+pass.
 A compiler pass, folder or package names, a diagram, or manually inspected
 imports do not replace this contract.
 
@@ -30,4 +33,4 @@ authorized.
 Retain the tool identity and provenance, reviewed configuration and narrow
 exceptions, exact command and exit state, deterministic findings, and known
 false-positive or false-negative risks. Report semantic and behavioral evidence
-separately under `SR5`.
+separately under `SR4`.

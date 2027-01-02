@@ -2,7 +2,7 @@
   "schema_version": 1,
   "skill_name": "hexagonal-architecture",
   "status": "pending",
-  "suite_canonical_sha256": "5749e039e683ee3b3281ee3f0c001fca3c2a152f51ccfa658b0dda99adbaf48b",
+  "suite_canonical_sha256": "2f138cb3acc5ec7868601276e65080cf1f39af76f04ee8a0bcb7fa5e72b5c86e",
   "harness_profile_canonical_sha256": "f3441cdd55da2a9cd641d12f4006a355b47d9f5dad5d10d406abd99221481a39",
   "aggregate_report_sha256": "PENDING-COORDINATOR-SEAL",
   "evaluated_at": null,

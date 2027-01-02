@@ -37,7 +37,13 @@ consists only of the standalone three-case contract: `semantic-key-manifest.json
 and `proof-report.json`, plus the external run material identified by the
 report's content hashes.
 
-Three qualification attempts are retained outside Git as immutable evidence.
+The current report covers the expanded guidance inventory. Only the case
+pack digest in the external key changed; the three prompts, their selected
+guidance paths and all 20 grading criteria are unchanged. The new reference
+is in the inventory, not separately injected into the behavior pairs. The
+result qualifies this Claude Code profile, not execution on a real workspace.
+
+Three earlier qualification attempts used the previous inventory.
 The first two failed the pre-registered two-win gate. Run 3 reused the
 byte-identical recalibrated instrument after a diagnostic-led guidance revision
 and passed all three cases. Its reported +14 margin is not an effect-size

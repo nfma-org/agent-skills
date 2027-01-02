@@ -1,0 +1,21 @@
+[package]
+name = "toolserver"
+description = "Stdio tool server binary"
+edition.workspace = true
+rust-version.workspace = true
+version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+keywords = []
+categories = []
+readme = false
+
+
+[dependencies]
+toolcore.workspace = true
+
+[dev-dependencies]
+
+[lints]
+workspace = true

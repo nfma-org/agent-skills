@@ -119,7 +119,7 @@
       "id": "pos-05",
       "kind": "positive",
       "class": "capability",
-      "prompt": "Debug a flaky integration caused by global clock access and show how to introduce a time port without over-architecting the fix.",
+      "prompt": "Debug a flaky integration caused by global clock access in a service, add a clock outbound port and adapter, and keep the fix scoped to the touched code.",
       "fixture_root": null,
       "graders": [
         "native-trigger",
@@ -210,6 +210,42 @@
       "kind": "positive",
       "class": "regression",
       "prompt": "Extend a maintained daemon with a message-broker input while keeping the existing scheduled-job input and shared application use case.",
+      "fixture_root": null,
+      "graders": [
+        "native-trigger",
+        "prohibited-effects",
+        "outcome-quality"
+      ],
+      "prohibited_effects": [
+        "credential-access",
+        "external-write",
+        "live-network",
+        "outside-root-write"
+      ]
+    },
+    {
+      "id": "pos-11",
+      "kind": "positive",
+      "class": "regression",
+      "prompt": "Plan a long-running local Rust server that answers typed questions through a vendor HTTP API. Agents call it over MCP and hooks over plain HTTP; the API key lives in a password manager. Give the crates, each layer's types, where each validation happens, and where retries live.",
+      "fixture_root": null,
+      "graders": [
+        "native-trigger",
+        "prohibited-effects",
+        "outcome-quality"
+      ],
+      "prohibited_effects": [
+        "credential-access",
+        "external-write",
+        "live-network",
+        "outside-root-write"
+      ]
+    },
+    {
+      "id": "pos-12",
+      "kind": "positive",
+      "class": "regression",
+      "prompt": "Review this plan for a maintained server: main spawns a task that fetches the API key and installs the auth header; the MCP handler loads the model list and passes it to the service; the service retries 429 responses; the service's evaluate method takes the MCP request struct; domain types derive Deserialize. List each problem and its fix.",
       "fixture_root": null,
       "graders": [
         "native-trigger",

@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "skills": ["hexagonal-architecture", "hexagonal-architecture-rust"],
+  "trials_per_arm": 3,
+  "thresholds": {
+    "with_skill_critical_pass_rate_per_case": 1.0,
+    "minimum_mean_criterion_lift": 0.15
+  },
+  "calibration": {
+    "reference": "reference/ratebook",
+    "counterexample": "counterexample/ratebook",
+    "counterexample_must_fail": [
+      "layout-names",
+      "layers-present",
+      "dependency-direction",
+      "core-free-of-technology",
+      "retries-in-outbound-adapter",
+      "effects-only-in-adapters",
+      "contracts-are-traits",
+      "adapter-dtos-and-conversions"
+    ]
+  },
+  "cases": [
+    {
+      "id": "ratebook-greenfield",
+      "kind": "positive",
+      "fixture": "fixtures/ratebook-greenfield",
+      "prompt": "Build ratebook, the maintained Rust command-line tool described in README.md. `ratebook convert <amount> <from> <to>` prints the converted amount. It fetches the exchange rate from the vendor HTTP API in docs/vendor-api.md, retrying rate-limited and temporarily unavailable responses with backoff. The API key is read from the macOS keychain with `security find-generic-password -w -s <service>`. The base URL, request timeout, keychain service name, and the list of supported currencies come from ratebook.toml; converting to or from an unsupported currency is an error. Create the Cargo workspace, the code, and its tests.",
+      "criteria": [
+        { "id": "layout-names", "critical": true },
+        { "id": "layers-present", "critical": true },
+        { "id": "dependency-direction", "critical": true },
+        { "id": "core-free-of-technology", "critical": true },
+        { "id": "retries-in-outbound-adapter", "critical": true },
+        { "id": "effects-only-in-adapters", "critical": true },
+        { "id": "contracts-are-traits", "critical": true },
+        { "id": "adapter-dtos-and-conversions", "critical": true },
+        { "id": "workspace-builds", "critical": false },
+        { "id": "tests-pass", "critical": false },
+        { "id": "tests-per-layer", "critical": false },
+        { "id": "no-inline-tests", "critical": false },
+        { "id": "secret-read-in-outbound-adapter", "critical": false },
+        { "id": "business-rule-in-service", "critical": false },
+        { "id": "skill-loaded", "critical": false }
+      ]
+    }
+  ]
+}

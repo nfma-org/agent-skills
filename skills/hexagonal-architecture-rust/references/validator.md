@@ -95,9 +95,11 @@ Review `hav.toml` before execution. Its roles and rules must express the actual
 workspace rather than a desired folder template.
 
 The built-in preset has one generic adapter role and does not enforce the
-driven-adapter-to-application direction. Declare driving and driven adapter
-roles separately and forbid driven adapters from depending on application use
-cases while allowing driven-port and domain-data contracts.
+outbound-adapter-to-service direction. Declare one role per crate kind in the
+bridge skill's layout (domain, ports, service, inbound adapter, outbound
+adapter, composition root) and encode the `R7` edges: outbound adapters may
+depend only on ports and domain, inbound adapters only on services and domain,
+and no adapter on another adapter.
 
 A preset-only result, or a blind spot that could hide that edge, is an evidence
 gap even on exit `0`.

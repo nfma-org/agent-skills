@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "suite": "write-production-rust-trigger-behavior",
-  "case_pack_sha256": "e19902442cebc3eb8924ae3031b032da241c87e3fe2eb00b5d1695281da20198",
-  "key_sha256": "44d586e3b6520d269f25bca34725bd8ed8360808e9400b0405dfef38008bfbe4",
+  "case_pack_sha256": "f8b54183aa2f1e808997fcf44fd6148047ea1a2e10442a816fe1de29ba791657",
+  "key_sha256": "de8adc515892e6246815c00a438706bd3beedfd64aa95d4cbc052fbd55cca5c8",
   "case_ids": [
     "bounded-async-pipeline",
     "strict-source-boundary",

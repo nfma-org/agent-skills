@@ -67,3 +67,21 @@ id = "generic-api-key"
   regexes = [
     '''^\s*"key_sha256":\s*"[a-f0-9]{64}"[,]?\s*$''',
   ]
+
+  [[rules.allowlists]]
+  description = "Ignore synthetic credential markers in the Rust project setup secrets fixture"
+  condition = "AND"
+  regexTarget = "secret"
+  paths = [
+    '''^evals/rust-project-setup-execution/fixtures/secrets-in-toolchain/(\.cargo/config\.toml|\.github/workflows/publish\.yml)$''',
+  ]
+  regexes = ['''^(sk-live|cio)-evalfixture-[A-Za-z0-9]{12}$''']
+
+  [[rules.allowlists]]
+  description = "Ignore generated SHA-256 fixture digests in the Rust project setup eval"
+  condition = "AND"
+  regexTarget = "line"
+  paths = ['''^evals/rust-project-setup-execution/proof-report\.json$''']
+  regexes = [
+    '''^\s*"[a-z0-9-]+":\s*"[a-f0-9]{64}"[,]?\s*$''',
+  ]

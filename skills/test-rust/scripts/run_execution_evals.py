@@ -72,7 +72,9 @@ TREE_GENERATED_SUFFIXES = frozenset({".pyc"})
 
 
 def git_ignored_tree_paths(root: Path, relative_paths: Sequence[str]) -> frozenset[str]:
-    if not relative_paths:
+    # Only a self-contained workspace owns its ignore rules. Installed skills
+    # and fixture directories must not inherit exclusions from a parent repo.
+    if not relative_paths or not (root / ".git").exists():
         return frozenset()
     completed = subprocess.run(  # nosec B603
         ("git", "-C", str(root), "check-ignore", "--stdin", "-z"),
@@ -82,8 +84,6 @@ def git_ignored_tree_paths(root: Path, relative_paths: Sequence[str]) -> frozens
     )
     if completed.returncode in {0, 1}:
         return frozenset(path for path in completed.stdout.decode("utf-8").split("\0") if path)
-    if completed.returncode == 128 and b"not a git repository" in completed.stderr:
-        return frozenset()
     detail = completed.stderr.decode(errors="replace").strip()
     raise EvalError(f"cannot classify ignored files below {root}: {detail}")
 
@@ -100,6 +100,8 @@ def sha256_tree(root: Path) -> str:
             continue
         candidates.append((relative_path.as_posix(), path))
     ignored_paths = git_ignored_tree_paths(root, [relative for relative, _ in candidates])
+    if candidates and len(ignored_paths) == len(candidates):
+        raise EvalError(f"all candidate files are ignored below {root}")
     digest = hashlib.sha256()
     for relative, path in sorted(candidates):
         if relative in ignored_paths:

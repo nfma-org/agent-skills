@@ -1,0 +1,7 @@
+# Copy to .cargo/config.toml. Never add [env], credentials, rustc wrappers,
+# runners, or source replacement here.
+[build]
+warnings = "deny"
+
+[resolver]
+incompatible-rust-versions = "fallback"

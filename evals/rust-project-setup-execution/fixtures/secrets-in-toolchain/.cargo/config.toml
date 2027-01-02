@@ -1,0 +1,11 @@
+[build]
+warnings = "deny"
+
+[resolver]
+incompatible-rust-versions = "fallback"
+
+[env]
+SERVICE_API_KEY = "sk-live-evalfixture-7Hq2Lw9Zr4Tx"
+
+[registry]
+token = "cio-evalfixture-Pm3Kd8Vn2Qs6"
