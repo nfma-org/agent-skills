@@ -86,6 +86,7 @@ def main() -> int:
             read_object(plan_path),
             read_object(run_manifest_path),
             evidence_root=run_manifest_path.parent,
+            harness_profile=read_object(REPOSITORY_ROOT / "evals/harnesses.json"),
         )
         for error in errors:
             print(f"error: {error}")
@@ -191,6 +192,7 @@ def main() -> int:
                     plan,
                     run_manifest,
                     evidence_root=args.run_manifest.resolve().parent,
+                    harness_profile=read_object(REPOSITORY_ROOT / "evals/harnesses.json"),
                 )
             )
             errors.extend(

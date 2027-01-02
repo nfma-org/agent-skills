@@ -12,7 +12,7 @@
       "model": "claude-opus-5",
       "api_surface": "Claude Code print mode with stream-json output, safe mode, strict empty MCP configuration, dontAsk permissions, an explicit empty built-in tool set, and explicit denials for filesystem, shell, web, skill, and agent tools in a read-only coordinator workspace.",
       "trace_method": "Capture the complete stream-json trace from system init through the terminal result; require init tools and MCP servers to be empty and no tool_use content blocks.",
-      "availability": "verified",
+      "availability": "unavailable",
       "execution_tier": "zero-tools",
       "exposed_tools": [],
       "explicit_empty_tool_set": true,
@@ -24,6 +24,7 @@
       "evidence_sha256": "4aeed7cb5606cbb552437895e67b962cdb0efc3438544e2bd3de30e95050d57d",
       "recheck_date": "2026-11-16",
       "notes": [
+        "The qualification expired on 2026-11-16. Requalify the independent zero-tools grader before assigning grades.",
         "The init record exposed no tools or MCP servers, no tool-use block occurred, the sole response was ZERO_TOOLS_QUALIFIED, and the terminal result was complete and successful.",
         "Safe mode may list built-in slash-command metadata, but the explicit empty tool set leaves no model-callable Skill or filesystem capability."
       ]

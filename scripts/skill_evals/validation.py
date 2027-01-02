@@ -166,6 +166,8 @@ def validate_harness_profile(profile: dict[str, Any], *, today: date | None = No
     recheck = parse_date(profile.get("recheck_date"))
     if snapshot is None:
         errors.append("harness profile snapshot_date must be an ISO date")
+    elif snapshot > today:
+        errors.append("harness profile snapshot_date must not be in the future")
     if recheck is None:
         errors.append("harness profile recheck_date must be an ISO date")
     if snapshot is not None and recheck is not None and (recheck < snapshot or recheck > snapshot + timedelta(days=92)):
@@ -765,6 +767,13 @@ def validate_evidence_manifest(
             derived_status = "not-proven"
     if status != derived_status:
         errors.append(f"{location}.status must be {derived_status} from its harness outcomes")
+    if status == "passed":
+        qualification_errors = validate_harness_profile(harness_profile, today=today)
+        errors.extend(qualification_errors)
+        if not qualification_errors:
+            verified = {lane["harness"] for lane in harness_profile["lanes"] if lane["status"] == "verified"}
+            if not required_harnesses.issubset(verified):
+                errors.append(f"{location} requires verified native activation on every required harness")
     if require_passed and status != "passed":
         errors.append(f"{location} has not passed every required harness")
     return errors

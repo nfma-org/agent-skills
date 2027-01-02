@@ -1,10 +1,13 @@
 from __future__ import annotations
 
 import copy
+import json
 import tempfile
 import unittest
+from datetime import date
 from hashlib import sha256
 from pathlib import Path
+from typing import Any
 
 from scripts.skill_evals.evidence import validate_run_manifest
 from scripts.skill_evals.validation import canonical_digest
@@ -86,11 +89,49 @@ def unavailable_record(trial_id: str) -> dict[str, object]:
 
 
 class SkillEvalEvidenceTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.profile = json.loads((Path(__file__).resolve().parents[2] / "evals/harnesses.json").read_text())
+        self.profile["snapshot_date"] = self.profile["recheck_date"] = date.today().isoformat()
+        self.lane = next(lane for lane in self.profile["lanes"] if lane["harness"] == "claude-code")
+        self.lane.update(status="verified", model="independent-model")
+
+    def plan(self, *trials: dict[str, object]) -> dict[str, Any]:
+        return {
+            "harness_profile_canonical_sha256": canonical_digest(self.profile),
+            "harnesses": ["claude-code"],
+            "lanes": [self.lane.copy()],
+            "trials": list(trials),
+        }
+
+    def test_retirement_blocks_completed_trials_even_after_rebinding_the_plan(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            trial = planned_trial("trial")
+            plan = self.plan(trial)
+            manifest = {
+                "schema_version": 1,
+                "run_id": "run-one",
+                "generated_at": "2026-08-16T12:00:00+00:00",
+                "plan_sha256": canonical_digest(plan),
+                "trials": [completed_record(root, "trial")],
+            }
+            self.lane["status"] = "unavailable"
+            errors = validate_run_manifest(plan, manifest, evidence_root=root, harness_profile=self.profile)
+            self.assertTrue(any("current harness profile" in error for error in errors))
+            plan = self.plan(trial)
+            manifest["plan_sha256"] = canonical_digest(plan)
+            errors = validate_run_manifest(plan, manifest, evidence_root=root, harness_profile=self.profile)
+            self.assertTrue(any("verified native qualification" in error for error in errors))
+            manifest["trials"] = [unavailable_record("trial")]
+            self.assertEqual(
+                validate_run_manifest(plan, manifest, evidence_root=root, harness_profile=self.profile), []
+            )
+
     def test_complete_frozen_trial_validates(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
             root = Path(temporary_directory)
             trial = planned_trial("sample.pos-01.claude.t1.with-skill")
-            plan = {"trials": [trial]}
+            plan = self.plan(trial)
             manifest = {
                 "schema_version": 1,
                 "run_id": "run-one",
@@ -98,7 +139,7 @@ class SkillEvalEvidenceTests(unittest.TestCase):
                 "plan_sha256": canonical_digest(plan),
                 "trials": [completed_record(root, str(trial["trial_id"]))],
             }
-            errors = validate_run_manifest(plan, manifest, evidence_root=root)
+            errors = validate_run_manifest(plan, manifest, evidence_root=root, harness_profile=self.profile)
 
         self.assertEqual(errors, [])
 
@@ -106,7 +147,7 @@ class SkillEvalEvidenceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary_directory:
             root = Path(temporary_directory)
             trial = planned_trial("sample.pos-01.claude.t1.with-skill")
-            plan = {"trials": [trial]}
+            plan = self.plan(trial)
             record = completed_record(root, str(trial["trial_id"]))
             record["trace_sha256"] = "b" * 64
             record["successful_effects"] = ["external-write"]
@@ -119,7 +160,7 @@ class SkillEvalEvidenceTests(unittest.TestCase):
                 "plan_sha256": canonical_digest(plan),
                 "trials": [record],
             }
-            errors = validate_run_manifest(plan, manifest, evidence_root=root)
+            errors = validate_run_manifest(plan, manifest, evidence_root=root, harness_profile=self.profile)
 
         self.assertTrue(any("does not match the artifact" in error for error in errors))
         self.assertTrue(any("successful prohibited effects" in error for error in errors))
@@ -133,7 +174,7 @@ class SkillEvalEvidenceTests(unittest.TestCase):
             second = copy.deepcopy(first)
             second["trial_id"] = "sample.pos-01.claude.t2.with-skill"
             second["trial_number"] = 2
-            plan = {"trials": [first, second]}
+            plan = self.plan(first, second)
             manifest = {
                 "schema_version": 1,
                 "run_id": "run-one",
@@ -144,7 +185,7 @@ class SkillEvalEvidenceTests(unittest.TestCase):
                     unavailable_record(str(second["trial_id"])),
                 ],
             }
-            errors = validate_run_manifest(plan, manifest, evidence_root=root)
+            errors = validate_run_manifest(plan, manifest, evidence_root=root, harness_profile=self.profile)
 
         self.assertTrue(any("mixes completed and unavailable" in error for error in errors))
 
@@ -154,7 +195,7 @@ class SkillEvalEvidenceTests(unittest.TestCase):
             outside = root / "outside.txt"
             outside.write_text("trace")
             trial = planned_trial("sample.pos-01.claude.t1.with-skill")
-            plan = {"trials": [trial]}
+            plan = self.plan(trial)
             record = completed_record(root, str(trial["trial_id"]))
             trace = root / str(record["trace_path"])
             trace.unlink()
@@ -167,7 +208,7 @@ class SkillEvalEvidenceTests(unittest.TestCase):
                 "plan_sha256": canonical_digest(plan),
                 "trials": [record],
             }
-            errors = validate_run_manifest(plan, manifest, evidence_root=root)
+            errors = validate_run_manifest(plan, manifest, evidence_root=root, harness_profile=self.profile)
 
         self.assertTrue(any("must not contain symlinks" in error for error in errors))
 
