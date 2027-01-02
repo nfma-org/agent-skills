@@ -83,6 +83,25 @@ test("rejects malformed, duplicate, and unjustified omission entries", () => {
   ]);
 });
 
+test("trims omission entries and rejects entries without a skill name", () => {
+  const result = policy.evaluateCompatibilityPolicy(
+    [{ name: "padded", compatibility: undefined }],
+    [
+      { skill: " padded ", reason: " Instruction-only policy. " },
+      { skill: " ", reason: "Blank name." },
+      { reason: "Missing name." },
+    ],
+  );
+
+  assert.deepEqual(result.approvedOmissions, [
+    { skill: "padded", reason: "Instruction-only policy." },
+  ]);
+  assert.deepEqual(result.errors, [
+    "compatibilityOmissions[1].skill must be a non-empty string",
+    "compatibilityOmissions[2].skill must be a non-empty string",
+  ]);
+});
+
 test("rejects empty and non-string compatibility declarations", () => {
   const result = policy.evaluateCompatibilityPolicy(
     [

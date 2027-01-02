@@ -27,7 +27,7 @@ def load_validation() -> ModuleType:
 class RegistryFixtureDate(date):
     @classmethod
     def today(cls) -> RegistryFixtureDate:
-        return cls(2026, 8, 16)
+        return cls.fromisoformat(json.loads((REPOSITORY_ROOT / "evals/harnesses.json").read_text())["snapshot_date"])
 
 
 class SkillEvalRegistryTests(unittest.TestCase):
