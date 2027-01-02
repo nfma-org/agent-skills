@@ -83,5 +83,5 @@ id = "generic-api-key"
   regexTarget = "line"
   paths = ['''^evals/rust-project-setup-execution/proof-report\.json$''']
   regexes = [
-    '''^\s*"[a-z0-9-]+":\s*"[a-f0-9]{64}"[,]?\s*$''',
+    '''^\s*"secrets-in-toolchain":\s*"[a-f0-9]{64}"[,]?\s*$''',
   ]
