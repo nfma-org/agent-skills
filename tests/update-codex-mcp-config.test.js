@@ -151,6 +151,21 @@ test("reports an unavailable config without creating it", () => {
   }
 });
 
+test("rejects invalid startup timeouts before reading the config", () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "codex-mcp-config-"));
+  const configPath = path.join(directory, "missing.toml");
+  try {
+    for (const timeout of ["", " ", "0", "-5", "10s", "NaN", "Infinity"]) {
+      const result = runUpdater(configPath, timeout);
+      assert.equal(result.status, 64, `timeout ${JSON.stringify(timeout)}`);
+      assert.match(result.stderr, /startup timeout must be a positive number/);
+    }
+    assert.equal(fs.existsSync(configPath), false);
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
+
 test("updates a symlink target without replacing the symlink", () => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "codex-mcp-config-"));
   const targetPath = path.join(directory, "managed-config.toml");
