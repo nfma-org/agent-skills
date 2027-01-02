@@ -10,7 +10,7 @@
     },
     "chrome-devtools": {
       "command": "/bin/sh",
-      "args": ["-c", "exec \"$HOME/.local/bin/npx\" -y chrome-devtools-mcp@1.7.0"]
+      "args": ["-c", "exec \"$HOME/.local/bin/npx\" -y chrome-devtools-mcp@1.7.0 --executablePath /Applications/Vivaldi.app/Contents/MacOS/Vivaldi --userDataDir \"$HOME/.cache/chrome-devtools-mcp/vivaldi-cursor-profile\""]
     },
     "context7": {
       "command": "/bin/sh",
@@ -41,7 +41,7 @@
     },
     "playwright": {
       "command": "/bin/sh",
-      "args": ["-c", "exec \"$HOME/.local/bin/npx\" -y @playwright/mcp@0.0.79"]
+      "args": ["-c", "exec \"$HOME/.local/bin/npx\" -y @playwright/mcp@0.0.79 --browser chromium"]
     },
     "serena": {
       "command": "/bin/sh",
