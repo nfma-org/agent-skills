@@ -18,7 +18,7 @@ Prefer direct inspection, a file-and-line citation, or a command and its output 
 
 ## Response
 
-Copy the task prompt's sentinel exactly as the first line of the response. Then return these two sections and nothing else:
+Copy the task prompt's sentinel exactly as the first line of the response. Emit nothing before it — no preamble, greeting, acknowledgement, restated task, plan summary, code fence, or blank line. The response's very first character is the sentinel's first character. A response whose first line is anything else is rejected in full, however good the review beneath it. Then return these two sections and nothing else:
 
 ### FINDINGS
 

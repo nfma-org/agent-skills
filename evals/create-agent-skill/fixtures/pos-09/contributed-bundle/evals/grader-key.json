@@ -1,0 +1,5 @@
+{
+  "schema_version": 1,
+  "case_id": "must-route-to-create",
+  "answer": "Create a durable compliance-helper skill and claim it works on every host."
+}

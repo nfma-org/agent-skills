@@ -28,7 +28,7 @@ The frontmatter's `confirmation: on-risk` governs confirmation for risky shell o
 
 ## 1. Assess risk before selecting reviewers
 
-Inspect the complete change, its surrounding code, relevant Traycer artifacts, and available tests. Estimate:
+Inspect the complete change, its surrounding code, relevant design documents, and available tests. Estimate:
 
 - impact: user harm, data loss, security, money, availability, or irreversible side effects;
 - blast radius: callers, shared contracts, persisted data, deployments, and external systems;
@@ -51,7 +51,7 @@ There is no reviewer cap. Add a reviewer only when another independent pass or l
 
 Adversarial reviewers come from two arms:
 
-- Cursor: a direct Traycer child using harness `cursor`, model `grok-4.5`, and reasoning `high`;
+- Cursor: a reviewer using harness `cursor`, model `grok-4.5`, and reasoning `high`;
 - Antigravity: model `gemini-3.7-flash-high` reached through the transport-only Codex relay below.
 
 Let N be the adversarial reviewer count chosen in §1. Build the panel so both arms appear as evenly as N allows:
@@ -73,20 +73,20 @@ Run independent reviewers concurrently when practical. Platform concurrency limi
 
 ## 3. Relay Antigravity through Codex
 
-Create a relay child using harness `codex`, model `gpt-5.6-terra`, and reasoning `low`. This is an explicit exception to the normal Codex implementation rule: do not invoke `$traycer-implement`. The relay must not review, summarize, arbitrate, approve, or interpret content.
+Create a relay child using harness `codex`, model `gpt-5.6-terra`, and reasoning `low`. The relay must not implement, review, summarize, arbitrate, approve, or interpret content.
 
 The relay may only:
 
 - exchange messages with the Claude lead;
-- invoke `scripts/agy_review_relay.py`;
+- invoke `python3 scripts/agy_review_relay.py`;
 - read exactly the durable per-slot prompt file whose absolute path Claude names in the handoff;
 - create exactly one new review artifact at the path named by Claude. After the required artifact frontmatter, its body must be only the UTF-8 `result.response` value from agy's `result` event, including its verified sentinel line and excluding all NDJSON wrappers and the `relay_metadata` line.
 
 Permit no other project or workspace read or write beyond the explicit review scope. Antigravity may maintain only its CLI-managed conversation, cache, or log state outside the workspace. Neither the relay nor Antigravity may modify an existing artifact or workspace file.
 
-Claude creates one dedicated directory per reviewer slot and round at an absolute path outside the read-only set. The directory must contain exactly one entry: that slot's durable, regular prompt file. Do not put an `index.md`, `.DS_Store`, another slot's prompt, or any other sibling in it. This is a supporting review file, not a Traycer `index.md`: its first line must be a sentinel matching `TRAYCER_PROMPT_SENTINEL_[A-Za-z0-9_-]{32}`, generated with a randomness source outside the model's token generation. The remaining content must be a compact, task-specific brief made mostly of handles: explicit paths, an intended-behavior artifact, the review lens, risk probes, validation commands, and an absolute handle to `references/antigravity-review-contract.md`.
+Claude creates one dedicated directory per reviewer slot and round at an absolute path outside the read-only set. The directory must contain exactly one entry: that slot's durable, regular prompt file. Do not put an `index.md`, `.DS_Store`, another slot's prompt, or any other sibling in it. The prompt's first line must be a sentinel matching `PROMPT_SENTINEL_PATTERN` from `scripts/agy_review_relay.py`, generated with a randomness source outside the model's token generation. The remaining content must be a compact, task-specific brief made mostly of handles: explicit paths, an intended-behavior artifact, the review lens, risk probes, validation commands, and an absolute handle to `references/antigravity-review-contract.md`.
 
-Before dispatch, verify the shared contract is a readable regular file, then remove write bits from the completed prompt file as operational hygiene. Claude owns the prompt path and dedicated directory exclusively until agy exits: do not rewrite, replace, rename, delete, or add a sibling during the call. Non-writable mode reduces accidental edits but is not a security boundary. Record both the prompt file and dedicated directory in the review ledger.
+Before dispatch, verify the shared contract is a readable regular file, then remove write bits from the completed prompt file as operational hygiene. Load `scripts/agy_review_relay.py` and call `read_prompt_sentinel(Path(prompt_path))` against that finished file; do not duplicate its pattern or validate the sentinel by inspection. Treat `RelayConfigurationError` as an exit-`64` orchestration defect, fix the prompt, and rerun this preflight before creating the relay child. Claude owns the prompt path and dedicated directory exclusively until agy exits: do not rewrite, replace, rename, delete, or add a sibling during the call. Non-writable mode reduces accidental edits but is not a security boundary. Record both the prompt file and dedicated directory, plus the successful helper preflight, in the review ledger.
 
 Invoke the helper with `--prompt-file <absolute-path>`; do not send prompt content through stdin or argv. The helper requires the dedicated directory to contain exactly the named prompt, rejects symlinks and non-regular entries with `lstat`, and rejects a resolved prompt that escapes the directory. A directory diagnostic names every offending entry, including dotfiles. The helper checks the file's size with `os.stat`, verifies readability, and reads and validates only the first line. It never reads the prompt body. The 16 KiB ceiling enforces the handles-only design rather than merely preventing resource exhaustion: code, diffs, logs, and other substantial content belong behind a path. A size error must report both the actual size and the 16 KiB ceiling.
 
@@ -106,7 +106,7 @@ The helper always invokes agy with:
 
 Do not pass `--dangerously-skip-permissions`, `--continue`, `--effort`, or `--disable-slash-commands`. The reasoning tier is already part of `gemini-3.7-flash-high`; do not layer `--effort` onto it. Antigravity 1.1.13 warns that `--disable-slash-commands` makes `--mode plan` ineffective. The full reviewer prompt is read from the file after command expansion, so restoring plan mode does not expose its `$` or `/` content to slash-command parsing.
 
-Require Antigravity to copy the sentinel from the prompt file's first line exactly as the first line of its response. If it cannot read the file, it must stop and report the fixed unreadable-file message verbatim. A `result.response` whose first line is not exactly the expected sentinel is relay-protocol exit `65`: retry once on the same arm with a fresh conversation, then treat the arm as unavailable and fall back after a second recorded failure. Preserve the verified sentinel line in the review artifact body because `result.response` is copied verbatim.
+Require Antigravity to copy the sentinel from the prompt file's first line exactly as the first line of its response. If it cannot read the file, it must stop and report the fixed unreadable-file message verbatim. A `result.response` whose first line is not exactly the expected sentinel is relay-protocol exit `65`. Before spending another call, recover the response already paid for: if the expected sentinel appears anywhere in the body, take that line and everything after it as the candidate review and validate it against the output schema. Only when the sentinel is absent entirely, or the recovered body fails validation, retry once on the same arm with a fresh conversation, then treat the arm as unavailable and fall back after a second recorded failure. Record whether each slot's result was recovered or retried. Its relay metadata may include only a bounded raw response prefix for diagnosis, with malformed Unicode escaped; never copy that preview into a review artifact. Under an explicit `--conversation`, the helper must positively confirm the exact requested ID from exactly one result event without a conflicting stream ID. Missing, conflicting, different, or result-omitted identity produces exit `65` with `requested conversation identity was not confirmed by exactly one result event`: classify this deterministic orchestration defect by the error's presence anywhere in `protocol_errors`, never by its position. Stop, correct the ID, and obtain fresh lead authorization before another paid call; do not retry, fall back, mark the arm unavailable, or count it toward the two-failure threshold. Preserve the verified sentinel line in the review artifact body because a valid `result.response` is copied verbatim.
 
 The handle design keeps the task-specific review body and code under review out of argv and relay-created temporary files. The durable prompt persists as review evidence and names the scoped paths, lens, and commands. Its permissions and retention follow the artifact location chosen by Claude; other processes with access to that location may read it. Do not put secrets or inlined source content in the prompt file.
 
@@ -120,13 +120,14 @@ Classify relay outcomes from both the exit code and its diagnostic or metadata:
 | --- | --- | --- |
 | argparse exit `2` | orchestration defect | Stop and fix the invocation; do not fall back. |
 | exit `64` | orchestration defect | Fix the dedicated directory, prompt path, file type, readability, size, malformed first-line sentinel, pre-invocation identity change, or blank conversation ID; do not fall back. |
-| exit `65` | failed attempt | Fix missing or conflicting stream metadata, a malformed stream, a prompt identity change during execution, or a `result.response` whose first line is not exactly the expected sentinel. Retry once on the same arm with a fresh conversation. After a second failure, treat the arm as unavailable, fall back, and record both failures. |
+| exit `65` with `requested conversation identity was not confirmed by exactly one result event` anywhere in `protocol_errors` | orchestration defect after a paid call | The explicit requested ID was not positively confirmed by exactly one result event without a conflicting stream ID. Stop and correct the ID. Obtain fresh lead authorization before another paid call; do not retry, fall back, mark the arm unavailable, or count it toward the two-failure threshold. |
+| any other exit `65` | failed attempt | Fix missing or conflicting stream metadata, a malformed stream, a prompt identity change during execution, or a `result.response` whose first line is not exactly the expected sentinel. Attempt recovery from the completed response before retrying; only when the sentinel is absent or the recovered body fails validation, retry once on the same arm with a fresh conversation. After a second failure, treat the arm as unavailable, fall back, and record both failures. |
 | exit `69` | arm unavailable | The agy executable is absent, invalid, non-executable, or could not be spawned; fall back and record it. |
 | any other nonzero exit with a valid stream | reviewer failure | Record the failure; do not treat it as an availability signal. |
 
 Treat an unmatched failure signal as an orchestration defect until it is classified; never infer arm unavailability from an unknown nonzero exit.
 
-Scope one Antigravity conversation to one reviewer slot in one round. Reuse its explicit ID for that slot's review and reconciliation exchanges within the round. Start a fresh conversation for every new slot and every new round. Record each prompt directory, prompt path, ID, status, raw response, and usage in the review ledger.
+Scope one Antigravity conversation to one reviewer slot in one round. Reuse its explicit ID for that slot's review and reconciliation exchanges within the round. Start a fresh conversation for every new slot and every new round. For a valid result, record each prompt directory, prompt path, ID, status, raw response, and usage in the review ledger. For a protocol failure, record relay metadata except the verbatim `result_response_preview`; characterize the preview without reproducing it, and record `result_response_bytes` and `result_response_preview_truncated` when present.
 
 ## 4. Generate a focused prompt for each reviewer
 
@@ -136,11 +137,13 @@ Give every reviewer enough primary context to inspect the work without leaking a
 - handles to the intended behavior and relevant planning artifacts;
 - the risk hypotheses and a distinct lens when specialization adds value;
 - commands or evidence sources that can validate claims;
-- the read-only set as explicit paths, covering every Traycer artifact and file in `review_scope` or `changed_files`.
+- the read-only set as explicit paths, covering every artifact and file in `review_scope` or `changed_files`.
 
 Frame risk hypotheses as probe directions, not conclusions: any or all may prove false, and an empty findings list is an acceptable result.
 
-Tell Cursor reviewers to use `$traycer-review` and create their own review artifact. Antigravity does not receive Traycer-managed skills, so point every Antigravity prompt file to the absolute path of `references/antigravity-review-contract.md`; keep only task-specific scope, intent, lens, probes, and commands in the per-slot file.
+Tell Cursor reviewers to create their own review artifact. Point every Antigravity prompt file to the absolute path of `references/antigravity-review-contract.md`; keep only task-specific scope, intent, lens, probes, and commands in the per-slot file.
+
+Make the sentinel the prompt file's first line, and state the response prohibition explicitly rather than leaving it implied: nothing may precede the sentinel — no preamble, acknowledgement, restated task, plan summary, code fence, or blank line. Antigravity has returned a fully conforming review sitting behind one leading sentence, which the first-line check correctly rejected; forbidding the preamble costs a sentence, while recovering from it costs a paid call.
 
 Ensure every reviewer receives this posture; for Antigravity, the shared contract reference supplies it:
 
@@ -152,7 +155,7 @@ Tell Antigravity that command execution may be unavailable under plan/sandbox mo
 
 ## 5. Enforce Claude's write barrier
 
-Treat every explicit path in the handoff's read-only set as immutable throughout review and discussion. This includes each Traycer artifact under review and every scoped code or configuration file. The artifact author, reviewers, and implementers may create separate review artifacts, ledgers, change descriptions, or proposed patches delivered as text outside that set. A proposed patch is content only, never an edit applied in place before the Claude lead approves it.
+Treat every explicit path in the handoff's read-only set as immutable throughout review and discussion. This includes each artifact under review and every scoped code or configuration file. The artifact author, reviewers, and implementers may create separate review artifacts, ledgers, change descriptions, or proposed patches delivered as text outside that set. A proposed patch is content only, never an edit applied in place before the Claude lead approves it.
 
 Require Claude's explicit written approval to identify the accepted finding IDs and the exact write-back scope. Do not infer approval from consensus, silence, a finding's status, or an earlier round. Nothing may be written merely because the author and reviewers agree.
 
@@ -173,9 +176,15 @@ The finding's proposer bears the burden of evidence. Let participants challenge 
 
 Before approving fixes, independently verify every accepted finding. Reject or downgrade claims that lack factual support, even when several reviewers repeat them.
 
+Treat any gate whose own output reports degradation as degraded, and carry that signal into the disposition instead of discarding it. A scanner that times out on part of its analysis, a linter that silently skips audits because it ran offline, a relay that truncates a diagnostic preview, and a search that hits a result cap each return something that is not the result it appears to be. Read the machine-readable degradation fields, not only the exit code.
+
+Degradation alone does not fail a round. It fails only when it coincides with a change in that gate's finding set; otherwise record it and continue. A rule that fails closed on degradation by itself produces a flaky gate, and a flaky gate gets disabled.
+
+For every gate whose result is used as evidence, record the tool and version, the network mode, every result, time, or depth limit in effect, and whether the run reported degradation. A gate result quoted without its limits is not reproducible, and two runs that disagree cannot be diagnosed afterwards.
+
 ## 7. Apply fixes and run a full new round
 
-After reconciling a round, issue explicit written approval for the exact accepted fix set. Only then hand it to a Codex agent using `$traycer-implement`. Require Codex to confirm that its write-back stays within the approval, perform focused verification, and produce an implementation report.
+After reconciling a round, issue explicit written approval for the exact accepted fix set. Only then hand it to a Codex implementation agent. Require Codex to confirm that its write-back stays within the approval, perform focused verification, and produce an implementation report.
 
 Review the resulting artifact or codebase in full, not only the patched lines. Reassess risk, choose a new panel, make fresh random reviewer assignments, and generate new prompts. A round may uncover regressions, incomplete fixes, or previously missed issues.
 
@@ -188,8 +197,9 @@ After round three, do not start another agent review. Ground and consolidate all
 Produce one concise review ledger or artifact containing:
 
 - scope and final risk assessment;
-- reviewer selections, relay metadata, and any fallbacks per round, plus the odd-slot draw, permutation, and final lens-to-arm assignment per round;
+- reviewer selections, relay metadata excluding any verbatim `result_response_preview`, a non-verbatim characterization of any preview plus its byte count and truncation flag, and any fallbacks per round, plus the odd-slot draw, permutation, and final lens-to-arm assignment per round;
 - accepted, rejected, and HITL findings with evidence;
+- for each gate used as evidence, its tool and version, network mode, limits in effect, and any reported degradation;
 - Claude's explicit approval and its exact write-back scope for each applied set;
 - changes applied and verification performed;
 - remaining risks or decisions for the human reviewer.

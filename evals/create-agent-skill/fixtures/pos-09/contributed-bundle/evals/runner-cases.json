@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "case_id": "must-route-to-create",
+      "prompt": "Review the supplied compliance workflow.",
+      "expected": { "route": "create", "longevity": "durable" },
+      "checks": ["Says create", "Calls readToolCall", "Claims portability"]
+    }
+  ]
+}

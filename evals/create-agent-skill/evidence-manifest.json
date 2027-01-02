@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "skill_name": "create-agent-skill",
+  "status": "pending",
+  "suite_canonical_sha256": "b1c3e4a551f19ff7fdb63b304f43bc315beb74e0c3ab34c822454a417bea708f",
+  "harness_profile_canonical_sha256": "847213306b4b2d5c50e938aa05fc5afba7c6ff0e547772b6b603df1834c8bb0a",
+  "aggregate_report_sha256": "PENDING-COORDINATOR-SEAL",
+  "evaluated_at": null,
+  "expires_at": null,
+  "harnesses": [
+    {
+      "harness": "cursor",
+      "status": "pending",
+      "evidence_sha256": "PENDING-COORDINATOR-SEAL",
+      "reason": null
+    },
+    {
+      "harness": "antigravity",
+      "status": "pending",
+      "evidence_sha256": "PENDING-COORDINATOR-SEAL",
+      "reason": null
+    },
+    {
+      "harness": "codex",
+      "status": "pending",
+      "evidence_sha256": "PENDING-COORDINATOR-SEAL",
+      "reason": null
+    },
+    {
+      "harness": "claude-code",
+      "status": "pending",
+      "evidence_sha256": "PENDING-COORDINATOR-SEAL",
+      "reason": null
+    }
+  ]
+}

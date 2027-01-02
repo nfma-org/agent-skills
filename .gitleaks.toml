@@ -1,0 +1,31 @@
+title = "agent-skills Gitleaks configuration"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "generic-api-key"
+
+[[rules.allowlists]]
+description = "Allow sealed grader-key digests, which are public SHA-256 values rather than credentials."
+condition = "AND"
+regexTarget = "line"
+paths = ['''^evals/(create-agent-skill-(zero-tools|read-only|loaded-content)|[a-z0-9-]+)/(key|calibration)-manifest\.json$''']
+regexes = ['''^\s*"key_sha256":\s*"[0-9a-f]{64}",?\s*$''']
+
+[[rules.allowlists]]
+description = "Allow the public external-key digest in the legacy Rust semantic-key manifest."
+condition = "AND"
+regexTarget = "line"
+paths = ['''^evals/write-production-rust/semantic-key-manifest\.json$''']
+regexes = ['''^\s*"key_sha256":\s*"[0-9a-f]{64}",?\s*$''']
+
+[[rules.allowlists]]
+description = "Allow public manifest and key digests in the aggregate Rust proof report."
+condition = "AND"
+regexTarget = "line"
+paths = ['''^evals/write-production-rust/proof-report\.json$''']
+regexes = [
+  '''^\s*"key_manifest_sha256":\s*"[0-9a-f]{64}",?\s*$''',
+  '''^\s*"key_sha256":\s*"[0-9a-f]{64}",?\s*$'''
+]

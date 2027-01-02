@@ -7,7 +7,7 @@ if [ -z "${HOME:-}" ]; then
   exit 64
 fi
 
-runtime_home=${SERENA_RUNTIME_HOME:-"$HOME/.traycer/serena"}
+runtime_home=${SERENA_RUNTIME_HOME:-"$HOME/.local/state/serena-mcp"}
 config_home=${SERENA_CONFIG_HOME:-"$HOME/.serena"}
 canonical_config="$config_home/serena_config.yml"
 runtime_config="$runtime_home/serena_config.yml"

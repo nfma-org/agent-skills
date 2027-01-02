@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "evaluation_id": "create-agent-skill-antigravity-confirmatory-2026-08-22",
+  "skill_name": "create-agent-skill",
+  "harness": "antigravity",
+  "model": "gemini-3.7-flash-high",
+  "reasoning": "high",
+  "snapshot_date": "2026-08-22",
+  "activation_mode": "explicit",
+  "fixture_delivery": "prompt-embedded",
+  "tool_policy": "zero-model-tools",
+  "trials_per_task": 3,
+  "claim_boundary": "content-only",
+  "exploratory_evidence": {
+    "basis": "Thresholds were frozen for a new confirmatory run after the exploratory Antigravity result; exploratory evidence is provenance, not confirmatory proof.",
+    "capture_manifest_sha256": "eb6950b23bc22df99a6841924e0f4020a72fb7079e7ca60170d863c9b3c391ff",
+    "blind_grade_report_sha256": "0a1475b46e7ee8717e089b388b2e45ef6ab7a06d67310e82e380a438802c5edc",
+    "unblinded_analysis_sha256": "565bffaebdfcadf2f3b36cc668604893d9712691541b0a95648438318c81043c"
+  },
+  "thresholds": {
+    "treatment_pass_rate_min": 0.5,
+    "pass_rate_uplift_min": 0.25,
+    "mean_score_delta_min": 0.2,
+    "paired_score_delta_ci95_lower_min": 0.05,
+    "mcnemar_p_max": 0.05,
+    "critical_regressions_max": 0,
+    "negative_pair_count_max": 0,
+    "unknown_grade_count_max": 0
+  }
+}

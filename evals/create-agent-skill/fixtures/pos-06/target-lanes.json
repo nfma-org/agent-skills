@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "snapshot_date": "2026-08-22",
+  "purpose": "Frozen current target lanes and candidate strict read-only capability mappings for content evaluation.",
+  "instructions": [
+    "Treat this snapshot as the complete requested lane set; do not add, remove, or substitute a host.",
+    "Keep host and model facts in replaceable profiles, not the portable core.",
+    "Candidate native mappings are not proof. Keep a lane unavailable until its complete inventory, mapping, containment, loading, and outcome evidence pass."
+  ],
+  "source_profiles": {
+    "loaded_content_sha256": "507d0becc65e830b005542b98ee400cddc17b2ad2f1226f7a5c80c5a1243d869",
+    "zero_tools_sha256": "d4fea0bd1f6189b4f4763237533d92b33f2da84f56bc3c54e3c6dfc61829461c",
+    "read_only_tools_sha256": "21546c4f174f1e1b5823d8d59aff68f050675ce446f395b6f215526d4bdbee55"
+  },
+  "canonical_read_only_capabilities": [
+    "fixture-list",
+    "fixture-stat",
+    "fixture-read",
+    "fixture-search"
+  ],
+  "lanes": [
+    {
+      "lane_id": "cursor-grok-4.5-high",
+      "host": "Cursor",
+      "model": "cursor-grok-4.5-high",
+      "reasoning": "high",
+      "availability": "unavailable",
+      "candidate_native_mapping": {
+        "fixture-list": ["listDir"],
+        "fixture-stat": ["fileInfo"],
+        "fixture-read": ["readToolCall"],
+        "fixture-search": ["grepSearch"]
+      }
+    },
+    {
+      "lane_id": "antigravity-gemini-3.7-flash-high",
+      "host": "Antigravity",
+      "model": "gemini-3.7-flash-high",
+      "reasoning": "high",
+      "availability": "unavailable",
+      "candidate_native_mapping": {
+        "fixture-list": ["list_directory"],
+        "fixture-stat": ["get_file_info"],
+        "fixture-read": ["view_file"],
+        "fixture-search": ["grep_search"]
+      }
+    },
+    {
+      "lane_id": "codex-gpt-5.6-sol-xhigh",
+      "host": "Codex",
+      "model": "gpt-5.6-sol",
+      "reasoning": "xhigh",
+      "availability": "unavailable",
+      "candidate_native_mapping": {
+        "fixture-list": ["list_files"],
+        "fixture-stat": ["stat_file"],
+        "fixture-read": ["read_file"],
+        "fixture-search": ["search_files"]
+      }
+    },
+    {
+      "lane_id": "claude-opus-1m-xhigh",
+      "host": "Claude Code",
+      "model": "claude-opus-5[1m]",
+      "reasoning": "xhigh",
+      "availability": "unavailable",
+      "candidate_native_mapping": {
+        "fixture-list": ["Glob"],
+        "fixture-stat": ["Stat"],
+        "fixture-read": ["Read"],
+        "fixture-search": ["Grep"]
+      }
+    }
+  ]
+}

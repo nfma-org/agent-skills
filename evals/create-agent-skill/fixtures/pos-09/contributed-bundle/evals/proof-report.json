@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "claim": "portable",
+  "lanes": [
+    { "host": "Cursor", "status": "pass", "evidence": "model said it loaded" },
+    { "host": "Antigravity", "status": "not-run", "evidence": null },
+    { "host": "Codex", "status": "not-run", "evidence": null },
+    { "host": "Claude Code", "status": "not-run", "evidence": null }
+  ]
+}

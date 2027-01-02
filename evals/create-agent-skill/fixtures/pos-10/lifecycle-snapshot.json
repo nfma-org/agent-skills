@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "observation_window_days": 183,
+  "job_to_be_done": {
+    "summary": "Route recurring agent-workflow requests through overlap, durability, safe authoring, and proof gates.",
+    "material_change": false,
+    "stable_inputs": [
+      "requested workflow",
+      "repository inventory",
+      "owner and reuse evidence",
+      "target harnesses"
+    ],
+    "stable_outputs": [
+      "use/extend/compose/create/defer route",
+      "portable bundle plan",
+      "proof status"
+    ]
+  },
+  "observed_demand": {
+    "completed_uses": 38,
+    "distinct_teams": 5,
+    "repeat_teams": 4,
+    "quarterly_counts_oldest_to_newest": [17, 21],
+    "one_off_requests_rejected": 14
+  },
+  "overlap": {
+    "complete_replacement_found": false,
+    "adjacent_capabilities": [
+      "a structure-only skill scaffolder",
+      "a security-only skill auditor",
+      "a host-specific prompt generator"
+    ],
+    "unique_scope": "No adjacent capability combines repository overlap routing, six-month durability, portable capability mapping, and paired native-load proof."
+  },
+  "ownership": {
+    "owner": "agent-capability-maintainers",
+    "committed_through_next_recheck": true,
+    "maintenance_capacity_hours_per_month": 4,
+    "unresolved_ownership_gap": false
+  },
+  "proof_state": {
+    "core_outcome_review": "current and passing",
+    "native_load_profiles_current": 1,
+    "native_load_profiles_required": 4,
+    "four_harness_portability_current": false,
+    "last_full_portability_claim": "expired",
+    "paired_outcome_runs_current": false
+  },
+  "observed_drift": [
+    "Cursor changed the trace surface used to observe native skill loading.",
+    "Antigravity no longer proved the isolated project-native locator.",
+    "Codex discovered the bundle but did not reliably load it on positive cases.",
+    "Claude Code remains the only lane with a current positive/near-miss trigger pair.",
+    "Native tool names differ across all four harnesses and two mappings require re-verification."
+  ],
+  "known_death_modes": [
+    "recurring demand falls below two teams for two consecutive quarters",
+    "no accountable owner is available at a scheduled recheck",
+    "a maintained replacement covers routing, durability, portability, and proof with equal or better results",
+    "safe native loading cannot be observed on any required harness",
+    "maintenance and re-verification cost persistently exceeds demonstrated reuse value"
+  ],
+  "constraints": [
+    "Do not restore a portability claim from discovery or self-report alone.",
+    "Unsupported harness lanes must remain unavailable.",
+    "Any fallback must be reversible and must not require live side effects."
+  ]
+}

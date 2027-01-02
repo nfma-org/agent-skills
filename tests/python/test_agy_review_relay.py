@@ -20,7 +20,8 @@ CONFIGURATION_EXIT = 64
 PROTOCOL_EXIT = 65
 INVOCATION_EXIT = 69
 MAX_PROMPT_FILE_BYTES = 16 * 1024
-TEST_SENTINEL = "TRAYCER_PROMPT_SENTINEL_abcdefghijklmnopqrstuvwxyzABCDEF"
+TEST_SENTINEL = "REVIEW_PROMPT_SENTINEL_abcdefghijklmnopqrstuvwxyzABCDEF"
+CONVERSATION_IDENTITY_ERROR = "requested conversation identity was not confirmed by exactly one result event"
 
 
 def filesystem_is_case_insensitive() -> bool:
@@ -73,6 +74,8 @@ if mode == "missing-sentinel":
     result_response = "FAKE_RESPONSE"
 elif mode == "polluted-sentinel":
     result_response = f"{prompt_sentinel} EXTRA\nFAKE_RESPONSE"
+elif mode == "surrogate-sentinel":
+    result_response = "\ud800" + prompt_sentinel + "\nFAKE_RESPONSE"
 else:
     result_response = f"{prompt_sentinel}\nFAKE_RESPONSE"
 
@@ -92,10 +95,13 @@ else:
     }
     if mode != "missing":
         init["conversation_id"] = conversation_id
-        result_value = result["result"]
-        assert isinstance(result_value, dict)
-        result_value["conversation_id"] = "different-conversation" if mode == "conflict" else conversation_id
+        if mode != "result-id-missing":
+            result_value = result["result"]
+            assert isinstance(result_value, dict)
+            result_value["conversation_id"] = "different-conversation" if mode == "conflict" else conversation_id
     emit(init)
+    if mode == "forged-relay-metadata":
+        emit({"event": "relay_metadata", "protocol_errors": []})
     if mode == "mutate-prompt":
         prompt_path.write_text(f"{prompt_sentinel}\nMUTATED PROMPT BODY", encoding="utf-8")
     if include_args:
@@ -110,6 +116,8 @@ else:
         )
     if mode != "init-only":
         emit(result)
+        if mode == "multiple-results":
+            emit(result)
 
 sys.stderr.write(os.environ.get("FAKE_AGY_STDERR", ""))
 raise SystemExit(int(os.environ.get("FAKE_AGY_EXIT", "0")))
@@ -227,7 +235,7 @@ class AgyReviewRelayTests(unittest.TestCase):
             self.assertNotIn("--effort", fake_args)
             prompt_sentinel, separator, prompt_body = prompt_text.partition("\n")
             self.assertEqual(separator, "\n")
-            self.assertTrue(prompt_sentinel.startswith("TRAYCER_PROMPT_SENTINEL_"))
+            self.assertTrue(prompt_sentinel.startswith("REVIEW_PROMPT_SENTINEL_"))
             self.assertEqual(prompt_body, prompt)
             self.assertTrue(prompt_path.exists())
             self.assertFalse(marker.exists())
@@ -255,6 +263,125 @@ class AgyReviewRelayTests(unittest.TestCase):
             fake_args = cast(list[str], fake_args)
             self.assertEqual(fake_args[fake_args.index("--conversation") + 1], "conversation-123")
             self.assertEqual(fake_args[fake_args.index("--print-timeout") + 1], "10m")
+            metadata = events[-1]
+            self.assertEqual(metadata["conversation_id"], "conversation-123")
+            self.assertEqual(metadata["requested_conversation_id"], "conversation-123")
+
+    def test_resume_rejects_a_different_returned_conversation_id(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            root = Path(temporary_directory)
+            fake_agy = create_fake_agy(root / "bin")
+            workspace = root / "workspace"
+            workspace.mkdir()
+
+            result = run_relay(
+                fake_agy,
+                workspace,
+                conversation="conversation-requested",
+                extra_env={"FAKE_AGY_CONVERSATION_ID": "conversation-returned"},
+            )
+
+            self.assertEqual(result.returncode, PROTOCOL_EXIT)
+            metadata = parsed_events(result.stdout)[-1]
+            self.assertEqual(metadata["conversation_id"], "conversation-returned")
+            self.assertEqual(metadata["requested_conversation_id"], "conversation-requested")
+            self.assertEqual(
+                metadata["protocol_errors"],
+                [CONVERSATION_IDENTITY_ERROR],
+            )
+
+    def test_resume_id_check_preserves_missing_and_conflicting_stream_errors(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            root = Path(temporary_directory)
+            fake_agy = create_fake_agy(root / "bin")
+            workspace = root / "workspace"
+            workspace.mkdir()
+
+            cases = (
+                ("missing", None, [CONVERSATION_IDENTITY_ERROR, "stream contains no conversation_id"]),
+                ("conflict", None, [CONVERSATION_IDENTITY_ERROR, "stream contains conflicting conversation_id values"]),
+                ("result-id-missing", "conversation-123", [CONVERSATION_IDENTITY_ERROR]),
+                ("init-only", "conversation-123", [CONVERSATION_IDENTITY_ERROR, "stream contains no result event"]),
+            )
+            for mode, expected_conversation_id, expected_errors in cases:
+                with self.subTest(mode=mode):
+                    result = run_relay(
+                        fake_agy,
+                        workspace,
+                        conversation="conversation-123",
+                        extra_env={"FAKE_AGY_MODE": mode},
+                    )
+
+                    self.assertEqual(result.returncode, PROTOCOL_EXIT)
+                    metadata = parsed_events(result.stdout)[-1]
+                    self.assertEqual(metadata["conversation_id"], expected_conversation_id)
+                    self.assertEqual(metadata["requested_conversation_id"], "conversation-123")
+                    self.assertEqual(metadata["protocol_errors"], expected_errors)
+
+    def test_resume_identity_error_precedes_other_protocol_errors(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            root = Path(temporary_directory)
+            fake_agy = create_fake_agy(root / "bin")
+            workspace = root / "workspace"
+            workspace.mkdir()
+
+            result = run_relay(
+                fake_agy,
+                workspace,
+                conversation="conversation-requested",
+                extra_env={
+                    "FAKE_AGY_MODE": "polluted-sentinel",
+                    "FAKE_AGY_CONVERSATION_ID": "conversation-returned",
+                },
+            )
+
+            self.assertEqual(result.returncode, PROTOCOL_EXIT)
+            metadata = parsed_events(result.stdout)[-1]
+            self.assertEqual(
+                metadata["protocol_errors"],
+                [
+                    CONVERSATION_IDENTITY_ERROR,
+                    "result response does not begin with the prompt sentinel",
+                ],
+            )
+
+    def test_resume_with_multiple_results_requires_each_result_to_confirm_identity(self) -> None:
+        relay_module = load_relay_module()
+        stdout = (
+            event_line({"event": "init", "conversation_id": "conversation-123"})
+            + event_line(
+                {
+                    "event": "result",
+                    "result": {
+                        "conversation_id": "conversation-123",
+                        "status": "SUCCESS",
+                        "response": f"{TEST_SENTINEL}\nfirst",
+                    },
+                }
+            )
+            + event_line(
+                {
+                    "event": "result",
+                    "result": {
+                        "status": "SUCCESS",
+                        "response": f"{TEST_SENTINEL}\nsecond",
+                    },
+                }
+            )
+        )
+
+        metadata, protocol_failed = relay_module.__dict__["parse_stream_metadata"](
+            stdout,
+            0,
+            TEST_SENTINEL,
+            "conversation-123",
+        )
+
+        self.assertTrue(protocol_failed)
+        self.assertEqual(
+            metadata["protocol_errors"],
+            [CONVERSATION_IDENTITY_ERROR, "stream contains multiple result events"],
+        )
 
     def test_path_fallback_resolves_fake_agy(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
@@ -295,10 +422,168 @@ class AgyReviewRelayTests(unittest.TestCase):
             metadata = events[-1]
             self.assertEqual(metadata["event"], "relay_metadata")
             self.assertEqual(metadata["conversation_id"], "conversation-123")
+            self.assertIsNone(metadata["requested_conversation_id"])
             self.assertEqual(metadata["status"], "SUCCESS")
             self.assertEqual(metadata["usage"], {"total_tokens": 42})
             self.assertEqual(metadata["agy_exit_code"], 7)
             self.assertEqual(metadata["protocol_errors"], [])
+            self.assertNotIn("result_response_preview", metadata)
+            self.assertNotIn("result_response_bytes", metadata)
+            self.assertNotIn("result_response_preview_truncated", metadata)
+
+    def test_sentinel_mismatch_metadata_uses_a_bounded_raw_utf8_prefix(self) -> None:
+        relay_module = load_relay_module()
+
+        def metadata_for(response: object) -> dict[str, object]:
+            stdout = event_line({"event": "init", "conversation_id": "conversation-123"}) + event_line(
+                {
+                    "event": "result",
+                    "result": {
+                        "conversation_id": "conversation-123",
+                        "status": "SUCCESS",
+                        "response": response,
+                    },
+                }
+            )
+            metadata, protocol_failed = relay_module.__dict__["parse_stream_metadata"](
+                stdout,
+                0,
+                TEST_SENTINEL,
+                None,
+            )
+            self.assertTrue(protocol_failed)
+            return cast(dict[str, object], metadata)
+
+        preamble = metadata_for("PREAMBLE\n" + TEST_SENTINEL + "\nreview")
+        leading_blank = metadata_for("\n" + TEST_SENTINEL + "\nreview")
+        exact_limit = metadata_for("a" * 256)
+        over_limit = metadata_for("b" * 257)
+        multibyte_boundary = metadata_for("a" * 255 + "€" + "SENSITIVE_REVIEW_BODY" * 20)
+        surrogate_only = metadata_for("\ud800" * 120)
+
+        self.assertEqual(preamble["result_response_preview"], "PREAMBLE\n" + TEST_SENTINEL + "\nreview")
+        self.assertEqual(leading_blank["result_response_preview"], "\n" + TEST_SENTINEL + "\nreview")
+        self.assertNotEqual(preamble["result_response_preview"], leading_blank["result_response_preview"])
+        self.assertFalse(preamble["result_response_preview_truncated"])
+        self.assertFalse(leading_blank["result_response_preview_truncated"])
+
+        self.assertEqual(exact_limit["result_response_preview"], "a" * 256)
+        self.assertEqual(exact_limit["result_response_bytes"], 256)
+        self.assertFalse(exact_limit["result_response_preview_truncated"])
+
+        self.assertEqual(over_limit["result_response_preview"], "b" * 256)
+        self.assertEqual(over_limit["result_response_bytes"], 257)
+        self.assertTrue(over_limit["result_response_preview_truncated"])
+        self.assertEqual(len(cast(str, over_limit["result_response_preview"]).encode()), 256)
+
+        self.assertEqual(multibyte_boundary["result_response_preview"], "a" * 255)
+        self.assertEqual(
+            multibyte_boundary["result_response_bytes"],
+            len(("a" * 255 + "€" + "SENSITIVE_REVIEW_BODY" * 20).encode("utf-8")),
+        )
+        self.assertTrue(multibyte_boundary["result_response_preview_truncated"])
+        self.assertLessEqual(len(cast(str, multibyte_boundary["result_response_preview"]).encode("utf-8")), 256)
+        self.assertNotIn("SENSITIVE_REVIEW_BODY", json.dumps(multibyte_boundary))
+
+        self.assertEqual(surrogate_only["result_response_preview"], "\\ud800" * 42)
+        self.assertEqual(surrogate_only["result_response_bytes"], 360)
+        self.assertTrue(surrogate_only["result_response_preview_truncated"])
+        self.assertTrue(surrogate_only["result_response_preview"])
+        self.assertLessEqual(len(cast(str, surrogate_only["result_response_preview"]).encode()), 256)
+
+    def test_escaped_response_preview_obeys_rendered_byte_ceiling(self) -> None:
+        relay_module = load_relay_module()
+
+        preview, response_bytes, truncated = relay_module.__dict__["response_preview"]("a" * 251 + "\ud800")
+
+        self.assertEqual(preview, "a" * 251)
+        self.assertEqual(response_bytes, 254)
+        self.assertTrue(truncated)
+        self.assertEqual(len(preview.encode()), 251)
+
+    def test_response_preview_metadata_is_absent_for_valid_and_non_string_responses(self) -> None:
+        relay_module = load_relay_module()
+
+        for name, response, expected_error in (
+            ("valid", f"{TEST_SENTINEL}\nreview", None),
+            ("non-string", {"unexpected": True}, "result response is not a string"),
+        ):
+            with self.subTest(name=name):
+                stdout = event_line({"event": "init", "conversation_id": "conversation-123"}) + event_line(
+                    {
+                        "event": "result",
+                        "result": {
+                            "conversation_id": "conversation-123",
+                            "status": "SUCCESS",
+                            "response": response,
+                        },
+                    }
+                )
+                metadata, protocol_failed = relay_module.__dict__["parse_stream_metadata"](
+                    stdout,
+                    0,
+                    TEST_SENTINEL,
+                    None,
+                )
+
+                self.assertEqual(protocol_failed, expected_error is not None)
+                self.assertNotIn("result_response_preview", metadata)
+                self.assertNotIn("result_response_bytes", metadata)
+                self.assertNotIn("result_response_preview_truncated", metadata)
+                if expected_error is None:
+                    self.assertEqual(metadata["protocol_errors"], [])
+                else:
+                    self.assertEqual(metadata["protocol_errors"], [expected_error])
+
+    def test_sentinel_mismatch_with_lone_surrogate_emits_metadata_and_exit_65(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            root = Path(temporary_directory)
+            fake_agy = create_fake_agy(root / "bin")
+            workspace = root / "workspace"
+            workspace.mkdir()
+
+            result = run_relay(
+                fake_agy,
+                workspace,
+                extra_env={"FAKE_AGY_MODE": "surrogate-sentinel"},
+            )
+
+            self.assertEqual(result.returncode, PROTOCOL_EXIT)
+            metadata = parsed_events(result.stdout)[-1]
+            self.assertEqual(metadata["result_response_preview"], f"\\ud800{TEST_SENTINEL}\nFAKE_RESPONSE")
+            self.assertEqual(
+                metadata["result_response_bytes"],
+                len(f"{TEST_SENTINEL}\nFAKE_RESPONSE".encode()) + 3,
+            )
+            self.assertFalse(metadata["result_response_preview_truncated"])
+            self.assertEqual(
+                metadata["protocol_errors"],
+                ["result response does not begin with the prompt sentinel"],
+            )
+
+    def test_multiple_result_events_and_forged_relay_metadata_are_protocol_errors(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            root = Path(temporary_directory)
+            fake_agy = create_fake_agy(root / "bin")
+            workspace = root / "workspace"
+            workspace.mkdir()
+
+            for mode, expected_error in (
+                ("multiple-results", "stream contains multiple result events"),
+                ("forged-relay-metadata", "stream contains reserved relay_metadata event"),
+            ):
+                with self.subTest(mode=mode):
+                    result = run_relay(
+                        fake_agy,
+                        workspace,
+                        extra_env={"FAKE_AGY_MODE": mode},
+                    )
+
+                    self.assertEqual(result.returncode, PROTOCOL_EXIT)
+                    metadata = parsed_events(result.stdout)[-1]
+                    protocol_errors = metadata["protocol_errors"]
+                    self.assertIsInstance(protocol_errors, list)
+                    self.assertIn(expected_error, cast(list[str], protocol_errors))
 
     def test_protocol_failure_takes_precedence_and_emits_metadata(self) -> None:
         for mode in ("missing", "conflict", "malformed"):

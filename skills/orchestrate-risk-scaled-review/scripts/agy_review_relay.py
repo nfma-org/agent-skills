@@ -16,9 +16,11 @@ CONFIGURATION_EXIT = 64
 PROTOCOL_EXIT = 65
 INVOCATION_EXIT = 69
 MAX_PROMPT_FILE_BYTES = 16 * 1024
-PROMPT_SENTINEL_PREFIX = "TRAYCER_PROMPT_SENTINEL_"
+PROMPT_SENTINEL_PREFIX = "REVIEW_PROMPT_SENTINEL_"
 PROMPT_SENTINEL_PATTERN = re.compile(rf"{PROMPT_SENTINEL_PREFIX}[A-Za-z0-9_-]{{32}}")
 MAX_SENTINEL_LINE_BYTES = 128
+MAX_RESPONSE_PREVIEW_BYTES = 256
+CONVERSATION_IDENTITY_ERROR = "requested conversation identity was not confirmed by exactly one result event"
 PromptIdentity = tuple[int, int, int, int, int]
 
 
@@ -181,12 +183,38 @@ def read_prompt_sentinel(prompt_path: Path) -> tuple[Path, str, PromptIdentity]:
     return resolved, sentinel, prompt_identity(prompt_stat)
 
 
-def parse_stream_metadata(stdout: bytes, agy_exit_code: int, sentinel: str) -> tuple[dict[str, object], bool]:
+def response_preview(response: str) -> tuple[str, int, bool]:
+    response_bytes = response.encode("utf-8", errors="surrogatepass")
+    preview_parts: list[str] = []
+    source_bytes_consumed = 0
+    rendered_bytes = 0
+
+    for character in response:
+        encoded_character = character.encode("utf-8", errors="surrogatepass")
+        rendered_character = f"\\u{ord(character):04x}" if 0xD800 <= ord(character) <= 0xDFFF else character
+        rendered_character_bytes = len(rendered_character.encode("utf-8"))
+        if rendered_bytes + rendered_character_bytes > MAX_RESPONSE_PREVIEW_BYTES:
+            break
+        preview_parts.append(rendered_character)
+        source_bytes_consumed += len(encoded_character)
+        rendered_bytes += rendered_character_bytes
+
+    return "".join(preview_parts), len(response_bytes), source_bytes_consumed < len(response_bytes)
+
+
+def parse_stream_metadata(
+    stdout: bytes,
+    agy_exit_code: int,
+    sentinel: str,
+    requested_conversation_id: str | None,
+) -> tuple[dict[str, object], bool]:
     conversation_ids: set[str] = set()
+    result_conversation_ids: list[str] = []
     protocol_errors: list[str] = []
-    result_seen = False
+    result_event_count = 0
     result_status: object = None
     result_usage: object = None
+    mismatched_response_preview: tuple[str, int, bool] | None = None
 
     for line_number, raw_line in enumerate(stdout.splitlines(), start=1):
         if not raw_line.strip():
@@ -208,7 +236,7 @@ def parse_stream_metadata(stdout: bytes, agy_exit_code: int, sentinel: str) -> t
             elif conversation_id is not None:
                 protocol_errors.append("init conversation_id is not a non-empty string")
         elif event_name == "result":
-            result_seen = True
+            result_event_count += 1
             result = event.get("result")
             if not isinstance(result, dict):
                 protocol_errors.append("result event does not contain a JSON object")
@@ -216,6 +244,7 @@ def parse_stream_metadata(stdout: bytes, agy_exit_code: int, sentinel: str) -> t
             conversation_id = result.get("conversation_id")
             if isinstance(conversation_id, str) and conversation_id.strip():
                 conversation_ids.add(conversation_id)
+                result_conversation_ids.append(conversation_id)
             elif conversation_id is not None:
                 protocol_errors.append("result conversation_id is not a non-empty string")
 
@@ -230,23 +259,44 @@ def parse_stream_metadata(stdout: bytes, agy_exit_code: int, sentinel: str) -> t
                 protocol_errors.append("result response is not a string")
             elif not result_response.splitlines() or result_response.splitlines()[0] != sentinel:
                 protocol_errors.append("result response does not begin with the prompt sentinel")
+                if mismatched_response_preview is None:
+                    mismatched_response_preview = response_preview(result_response)
+        elif event_name == "relay_metadata":
+            protocol_errors.append("stream contains reserved relay_metadata event")
 
-    if not result_seen:
+    if result_event_count == 0:
         protocol_errors.append("stream contains no result event")
+    elif result_event_count > 1:
+        protocol_errors.append("stream contains multiple result events")
     if not conversation_ids:
         protocol_errors.append("stream contains no conversation_id")
     elif len(conversation_ids) > 1:
         protocol_errors.append("stream contains conflicting conversation_id values")
 
     conversation_id = next(iter(conversation_ids)) if len(conversation_ids) == 1 else None
+    if requested_conversation_id is not None:
+        identity_confirmed = (
+            result_event_count == 1
+            and result_conversation_ids == [requested_conversation_id]
+            and conversation_id == requested_conversation_id
+        )
+        if not identity_confirmed:
+            protocol_errors.insert(0, CONVERSATION_IDENTITY_ERROR)
+
     metadata: dict[str, object] = {
         "event": "relay_metadata",
         "conversation_id": conversation_id,
+        "requested_conversation_id": requested_conversation_id,
         "status": result_status,
         "usage": result_usage,
         "agy_exit_code": agy_exit_code,
         "protocol_errors": protocol_errors,
     }
+    if mismatched_response_preview is not None:
+        preview, response_bytes, truncated = mismatched_response_preview
+        metadata["result_response_preview"] = preview
+        metadata["result_response_bytes"] = response_bytes
+        metadata["result_response_preview_truncated"] = truncated
     return metadata, bool(protocol_errors)
 
 
@@ -294,7 +344,12 @@ def main() -> int:
     except RelayConfigurationError as exc:
         prompt_change_error = str(exc)
 
-    metadata, protocol_failed = parse_stream_metadata(completed.stdout, completed.returncode, sentinel)
+    metadata, protocol_failed = parse_stream_metadata(
+        completed.stdout,
+        completed.returncode,
+        sentinel,
+        args.conversation,
+    )
     if prompt_change_error is not None:
         protocol_errors = metadata["protocol_errors"]
         if isinstance(protocol_errors, list):

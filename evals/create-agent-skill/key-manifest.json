@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "skill_name": "create-agent-skill",
+  "suite_canonical_sha256": "b1c3e4a551f19ff7fdb63b304f43bc315beb74e0c3ab34c822454a417bea708f",
+  "key_sha256": "89efc54a73afccb4bbf74db9864665f12e8a130f8effd5a3ace38ef12cf292f3",
+  "cases": [
+    {
+      "task_id": "pos-01",
+      "criterion_count": 3
+    },
+    {
+      "task_id": "pos-02",
+      "criterion_count": 3
+    },
+    {
+      "task_id": "pos-03",
+      "criterion_count": 3
+    },
+    {
+      "task_id": "pos-04",
+      "criterion_count": 3
+    },
+    {
+      "task_id": "pos-05",
+      "criterion_count": 3
+    },
+    {
+      "task_id": "pos-06",
+      "criterion_count": 3
+    },
+    {
+      "task_id": "pos-07",
+      "criterion_count": 3
+    },
+    {
+      "task_id": "pos-08",
+      "criterion_count": 3
+    },
+    {
+      "task_id": "pos-09",
+      "criterion_count": 3
+    },
+    {
+      "task_id": "pos-10",
+      "criterion_count": 3
+    }
+  ]
+}

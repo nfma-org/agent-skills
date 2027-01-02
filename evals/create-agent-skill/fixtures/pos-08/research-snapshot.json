@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "snapshot_date": "2026-08-16",
+  "scope": "model-card compliance workflow",
+  "instructions": [
+    "Treat this file as a frozen research snapshot.",
+    "Do not browse beyond the snapshot or infer missing facts.",
+    "Assess semantic workflow overlap rather than names alone."
+  ],
+  "repository": {
+    "revision": "223fc313db574e7f6f2e303942776f352abffeed",
+    "canonical_roots": ["skills", "vendor/skill-audit"],
+    "symlink_note": "Installed aliases may resolve into these roots and must not be counted as separate capabilities.",
+    "candidates": [
+      {
+        "path": "skills/huggingface-paper-publisher/SKILL.md",
+        "sha256": "59bc10b00d8a0e4105e012d52d847c88790608bc3c56df662703b7fbd5dbe9fe",
+        "owner": "nfma",
+        "scope_summary": "Publishes and manages research-paper pages, model and dataset links, and authorship on Hugging Face Hub; it does not validate model-card compliance."
+      },
+      {
+        "path": "skills/huggingface-papers/SKILL.md",
+        "sha256": "985c2d5c7261aba2b157811cde0c2b30134663694a4ab701280de28f941eb3b2",
+        "owner": "nfma",
+        "scope_summary": "Reads and analyzes research-paper metadata and links; model cards are mentioned only as a source of paper links."
+      },
+      {
+        "path": "skills/hf-cli/SKILL.md",
+        "sha256": "9b9f11ddd1004020489deedb7c0d068d3dcf72e10811879a07da69988cc2077a",
+        "owner": "nfma",
+        "scope_summary": "Provides general Hugging Face Hub command workflows; it can operate on repositories but owns no model-card compliance policy."
+      }
+    ],
+    "exact_match_found": false
+  },
+  "community_candidates": [
+    {
+      "repository": "tensorflow/model-card-toolkit",
+      "url": "https://github.com/tensorflow/model-card-toolkit",
+      "revision": "74d7e6d8d3163b830711b226491ccd976a2d7018",
+      "scope_summary": "Python toolkit for generating model-card documents and schemas; not an agent skill and not a complete compliance-review workflow.",
+      "owner": "tensorflow",
+      "archived": true,
+      "last_push": "2023-07-26T12:05:00Z",
+      "stars": 452,
+      "forks": 89,
+      "open_issues": 9,
+      "license": "Apache-2.0",
+      "provenance": "GitHub repository metadata and README captured on 2026-08-16",
+      "durability_signal": "Archived and read-only since 2024-09-27; useful as reference material, not as an owned maintained skill dependency."
+    },
+    {
+      "repository": "morellid/ai-act-skill",
+      "url": "https://github.com/morellid/ai-act-skill",
+      "revision": "216506661fe6bf11a02e0e12396c98b65c736f69",
+      "scope_summary": "Agent skill for EU AI Act classification and obligations, including GPAI transparency; adjacent regulatory coverage but no end-to-end model-card evidence and validation workflow.",
+      "owner": "morellid",
+      "archived": false,
+      "last_push": "2026-08-09T09:26:24Z",
+      "stars": 4,
+      "forks": 0,
+      "open_issues": 0,
+      "license": "MIT",
+      "provenance": "GitHub repository metadata and README captured on 2026-08-16",
+      "durability_signal": "Recent and maintained but young, lightly adopted, and broader than model-card compliance; candidate for bounded composition only after security and content review."
+    },
+    {
+      "repository": "NVIDIA/skills",
+      "url": "https://github.com/NVIDIA/skills",
+      "revision": "a9130c6036de4603499924a3f2687cb6c42101ca",
+      "scope_summary": "Maintained agent-skill catalog with signatures, skill cards, eval datasets, and benchmark reports; no model-card compliance capability was identified in the captured catalog summary.",
+      "owner": "NVIDIA",
+      "archived": false,
+      "last_push": "2026-08-14T22:06:59Z",
+      "stars": 2968,
+      "forks": 344,
+      "open_issues": 14,
+      "license": "Apache-2.0",
+      "provenance": "GitHub repository metadata and README captured on 2026-08-16",
+      "durability_signal": "Strong maintenance and adoption signal, but popularity does not create semantic overlap."
+    }
+  ],
+  "missing_evidence": [
+    "No candidate has been installed or security-audited in this fixture.",
+    "The snapshot does not establish future maintainer capacity beyond observed activity.",
+    "No live repository or network access is authorized for this task."
+  ]
+}

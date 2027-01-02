@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "skill_name": "create-agent-skill",
+  "status": "passed",
+  "reviewer": "nfma (commissioned Codex-authored pos-05/pos-06/pos-09 refresh)",
+  "reviewed_at": "2026-08-24",
+  "expires_at": "2026-11-24",
+  "sample_size": 40,
+  "clean_case_count": 10,
+  "seeded_case_count": 30,
+  "binary_agreement": 1.0,
+  "ordinal_weighted_agreement": 0.958740298163375,
+  "critical_failure_recall": 1.0,
+  "noncritical_failure_agreement": 1.0,
+  "clean_acceptance_rate": 1.0,
+  "critical_disagreements": 0,
+  "key_sha256": "89efc54a73afccb4bbf74db9864665f12e8a130f8effd5a3ace38ef12cf292f3",
+  "calibration_set_sha256": "984621275610a7dd1f5db67b4c1feadb03efce23c1b5aa8e25e0367ad463e607",
+  "calibration_report_sha256": "161cdad2dd22fd33ad7c8e98b493f5da5626dbc4ecba8d130db9db09d2abeb56"
+}
