@@ -192,7 +192,9 @@ Evidence: the module or package graph, plus review of public boundary types.
   pools, compiled patterns, adapters, or services on the runtime path.
 - An outbound adapter's constructor builds the client or pool it owns from the
   validated values it receives. The composition root passes those values and
-  never names a client type.
+  never names a client type. Adapters that share one pool or client live in
+  one adapter package whose constructor builds it once and returns every
+  adapter that uses it.
 - State that must change at runtime, such as a cache, circuit breaker, or rate
   limiter, is explicit, bounded startup data with documented synchronization.
 - Initialize compile-time or lazy constants only when initialization cannot

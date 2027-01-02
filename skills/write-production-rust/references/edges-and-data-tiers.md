@@ -83,7 +83,9 @@ async fn main() -> anyhow::Result<()> {
 
 - Construct HTTP clients and connection pools in the constructor of the
   adapter that owns them, from validated configuration; `App::build` calls
-  that constructor once and never names the client type.
+  that constructor once and never names the client type. Adapters that share
+  one pool or client live in one adapter crate whose constructor builds it
+  once and returns every adapter that uses it.
 - Construct compiled patterns, lookup tables, parsed base URLs, and constant
   header maps during `App::build`, then never on the runtime path.
 - Share them by reference. Wrap in `Arc` only when the type is not already a
